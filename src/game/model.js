@@ -6,9 +6,9 @@ export const ROI_RENE_X = 2445;
 export const FINISH_X = 2820;
 
 export const waves = [
-  { x: 530, foes: [['grunt', 610, 376], ['grunt', 760, 422], ['fast', 880, 345]] },
-  { x: 1240, foes: [['grunt', 1330, 365], ['fast', 1430, 427], ['fast', 1550, 360], ['lady', 1660, 415]] },
-  { x: 1910, foes: [['grunt', 1990, 367], ['fast', 2110, 425], ['lady', 2240, 348], ['boss', 2360, 405]] },
+  { x: 530, foes: [['grunt', 376], ['grunt', 422], ['fast', 345]] },
+  { x: 1240, foes: [['grunt', 365], ['fast', 427], ['fast', 360], ['lady', 415]] },
+  { x: 1910, foes: [['grunt', 367], ['fast', 425], ['lady', 348], ['boss', 405]] },
 ];
 
 export const enemyTypes = {
@@ -34,11 +34,12 @@ export function createPlayer() {
 }
 
 export function createCalissons() {
-  return [{ x: 2530, y: 403, active: true }];
+  return [{ x: 2740, y: 403, active: true }];
 }
 
-export function createWaveEnemies(waveIndex) {
-  return waves[waveIndex].foes.map(([type, x, y], i) => {
+export function createWaveEnemies(waveIndex, cameraX) {
+  return waves[waveIndex].foes.map(([type, y], i) => {
+    const x = cameraX + WIDTH + 55 + i * 30;
     const hp = enemyTypes[type].hp;
     return { type, x, y, z: 0, hp, max: hp, face: -1, hit: 0, stun: 0, strike: 0, cool: 35 + i * 15, step: rand(0, 6), dead: false };
   });

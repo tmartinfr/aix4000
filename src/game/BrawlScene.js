@@ -83,7 +83,7 @@ export default class BrawlScene extends Phaser.Scene {
     const data = waves[this.wave];
     if (!data) return;
     this.waveActive = true;
-    this.enemies = createWaveEnemies(this.wave);
+    this.enemies = createWaveEnemies(this.wave, this.cameraX);
     this.announcement = this.wave === 2 ? 'FINAL WAVE' : `WAVE ${this.wave + 1}`;
     this.announceTime = 110;
     this.soundEffect(300, .25, 'sawtooth', .045);

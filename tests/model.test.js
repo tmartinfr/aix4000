@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCalissons, createPlayer, createWaveEnemies, collectCalisson, enemyTypes, FINISH_X, ROI_RENE_X, WORLD, punchDamage, reachedFinish, waves } from '../src/game/model.js';
+import { createCalissons, createPlayer, createWaveEnemies, collectCalisson, enemyTypes, FINISH_X, ROI_RENE_X, WIDTH, WORLD, punchDamage, reachedFinish, waves } from '../src/game/model.js';
 
 test('one Calisson behind the final wave heals and powers the player', () => {
   const [calisson, ...others] = createCalissons();
   assert.equal(others.length, 0);
-  assert.ok(calisson.x > Math.max(...waves[2].foes.map(([, x]) => x)));
+  assert.ok(calisson.x > Math.max(...createWaveEnemies(2, waves[2].x - 330).map(enemy => enemy.x)));
   assert.ok(calisson.x < FINISH_X);
   const player = createPlayer();
   player.hp = 80;
@@ -31,13 +31,17 @@ test('the route finishes only after wave three, beyond Roi René', () => {
   assert.equal(reachedFinish(3, FINISH_X), true);
 });
 
-test('wave enemies use configured stats and include handbag ladies', () => {
+test('wave enemies enter from the forward screen edge with configured stats', () => {
   for (let wave = 0; wave < waves.length; wave++) {
-    for (const enemy of createWaveEnemies(wave)) {
+    const cameraX = waves[wave].x - 330;
+    const enemies = createWaveEnemies(wave, cameraX);
+    for (const enemy of enemies) {
       assert.equal(enemy.hp, enemyTypes[enemy.type].hp);
       assert.equal(enemy.max, enemy.hp);
+      assert.ok(enemy.x > cameraX + WIDTH + 40);
+      assert.equal(enemy.face, -1);
     }
   }
-  assert.equal(createWaveEnemies(1).filter(enemy => enemy.type === 'lady').length, 1);
-  assert.equal(createWaveEnemies(2).filter(enemy => enemy.type === 'lady').length, 1);
+  assert.equal(createWaveEnemies(1, 0).filter(enemy => enemy.type === 'lady').length, 1);
+  assert.equal(createWaveEnemies(2, 0).filter(enemy => enemy.type === 'lady').length, 1);
 });
