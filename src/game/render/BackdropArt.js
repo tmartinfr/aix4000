@@ -201,4 +201,40 @@ export class BackdropArt extends SceneArt {
     }
   }
 
+  streetCellist() {
+    const x = 315 - this.cameraX * .73;
+    const y = 316;
+    if (x < -65 || x > WIDTH + 65) return;
+    const playing = this.scene.audio.isPlaying;
+    const bow = playing ? Math.sin(this.tick * .12) * 11 : 0;
+    this.ellipse(x + 7, y + 3, 31, 5, '#49574e77');
+    this.rect(x - 15, y - 22, 24, 5, '#695a4d');
+    this.rect(x - 11, y - 17, 3, 17, '#695a4d');
+    this.rect(x + 5, y - 17, 3, 17, '#695a4d');
+    this.rect(x - 18, y - 35, 10, 32, '#3c4656');
+    this.rect(x - 1, y - 35, 10, 32, '#3c4656');
+    this.rect(x - 20, y - 4, 14, 4, '#272b36');
+    this.rect(x - 2, y - 4, 14, 4, '#272b36');
+    this.rect(x - 19, y - 72, 36, 39, '#7b625b');
+    this.rect(x - 13, y - 68, 23, 31, '#a7836c');
+    this.rect(x - 9, y - 98, 21, 26, '#c99675');
+    this.rect(x - 12, y - 102, 27, 9, '#4b403c');
+    this.rect(x - 11, y - 96, 5, 15, '#4b403c');
+    this.rect(x + 7, y - 85, 3, 3, '#2f3035');
+    this.rect(x + 15, y - 93, 5, 43, '#a96038');
+    this.rect(x + 16, y - 105, 4, 13, '#744027');
+    this.ellipse(x + 18, y - 42, 15, 24, '#8e472d');
+    this.ellipse(x + 18, y - 47, 11, 12, '#a85e38');
+    this.ellipse(x + 18, y - 29, 11, 12, '#a85e38');
+    this.rect(x + 16, y - 87, 4, 58, '#472f2b');
+    this.rect(x + 12, y - 45, 12, 3, '#d6b17e');
+    this.rect(x + 16, y - 19, 4, 17, '#604332');
+    this.line(x + 3, y - 62, x + 17, y - 56, 8, '#a7836c');
+    this.line(x + 17, y - 56, x + 22, y - 52, 5, '#c99675');
+    this.line(x - 17, y - 64, x - 7, y - 53, 8, '#7b625b');
+    this.line(x - 7, y - 53, x + 4 + bow, y - 48, 5, '#c99675');
+    this.line(x - 9 + bow, y - 49, x + 47 + bow, y - 57, 2, '#eee1c5');
+    this.rect(x + 44 + bow, y - 60, 4, 7, '#755a42');
+    if (playing) this.text(x + 44, y - 107 + Math.sin(this.tick * .08) * 4, '♪', 20, '#415e64');
+  }
 }

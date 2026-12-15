@@ -1,7 +1,7 @@
 const keyMap = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  KeyJ: 'attack', Space: 'attack', KeyK: 'jump', Enter: 'start',
+  KeyJ: 'attack', Space: 'attack', KeyK: 'jump', Enter: 'start', KeyM: 'music',
 };
 
 export class GameInput {
@@ -19,6 +19,7 @@ export class GameInput {
       if (!held.has(key)) {
         if (key === 'attack' || key === 'start') scene.punch();
         if (key === 'jump') scene.jump();
+        if (key === 'music') scene.toggleMusic();
       }
       held.add(key);
     });
@@ -28,6 +29,7 @@ export class GameInput {
     });
     window.addEventListener('blur', () => held.clear());
     scene.input.on('pointerdown', () => { if (scene.mode !== 'playing') scene.startGame(); });
+    document.getElementById('music-toggle').addEventListener('click', () => scene.toggleMusic());
 
     for (const button of document.querySelectorAll('.touch button')) {
       const key = button.dataset.key;

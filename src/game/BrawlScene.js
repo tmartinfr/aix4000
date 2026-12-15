@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { WIDTH, HEIGHT, WORLD, ROI_RENE_X, FINISH_X, waves, enemyTypes, clamp, rand, createPlayer, createCalissons, createWaveEnemies, collectCalisson, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
+import { StreetCello } from './audio/StreetCello.js';
 import { BackdropArt } from './render/BackdropArt.js';
 import { ActorArt } from './render/ActorArt.js';
 
@@ -20,6 +21,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.textPool = [];
     this.backdropArt = new BackdropArt(this);
     this.actorArt = new ActorArt(this);
+    this.audio = new StreetCello();
     this.mode = 'title';
     this.player = null;
     this.enemies = [];
@@ -48,21 +50,23 @@ export default class BrawlScene extends Phaser.Scene {
 
     this.controls = new GameInput(this);
     this.controls.bind();
+    this.updateMusicButton();
   }
 
   soundEffect(frequency = 220, duration = .08, type = 'square', volume = .05) {
-    try {
-      const context = this.audioContext || (this.audioContext = new (window.AudioContext || window.webkitAudioContext)());
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.type = type;
-      oscillator.frequency.setValueAtTime(frequency, context.currentTime);
-      oscillator.frequency.exponentialRampToValueAtTime(Math.max(50, frequency * .55), context.currentTime + duration);
-      gain.gain.setValueAtTime(volume, context.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + duration);
-      oscillator.connect(gain); gain.connect(context.destination);
-      oscillator.start(); oscillator.stop(context.currentTime + duration);
-    } catch { /* Audio is optional. */ }
+    this.audio.playEffect(frequency, duration, type, volume);
+  }
+
+  toggleMusic() {
+    this.audio.setMusicEnabled(!this.audio.enabled);
+    this.updateMusicButton();
+  }
+
+  updateMusicButton() {
+    const button = document.getElementById('music-toggle');
+    button.textContent = this.audio.enabled ? '♫ MUSIC ON' : '♫ MUSIC OFF';
+    button.setAttribute('aria-label', this.audio.enabled ? 'Mute background music' : 'Play background music');
+    button.setAttribute('aria-pressed', String(this.audio.enabled));
   }
 
   startGame() {
@@ -72,6 +76,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.cameraX = 0; this.score = 0; this.wave = 0; this.waveActive = false;
     this.flash = 0; this.shake = 0; this.tick = 0; this.victoryTime = 0; this.announcement = ''; this.announceTime = 0;
     this.mode = 'playing';
+    this.audio.startMusic();
   }
 
   spawnWave() {
@@ -310,6 +315,7 @@ export default class BrawlScene extends Phaser.Scene {
     const jitterY = this.shake > 0 ? rand(-this.shake / 2, this.shake / 2) : 0;
     this.graphics.setPosition(jitterX, jitterY);
     this.backdropArt.backdrop();
+    this.backdropArt.streetCellist();
     for (const person of this.pedestrians) this.backdropArt.pedestrian(person);
     if (this.mode !== 'title') for (const item of this.calissons) this.actorArt.calisson(item);
     if (this.wave === waves.length && this.mode === 'playing') {
