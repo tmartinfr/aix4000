@@ -1,0 +1,147 @@
+import { WIDTH } from '../model.js';
+import { SceneArt } from './SceneArt.js';
+
+export class ActorArt extends SceneArt {
+  calisson(item) {
+    if (!item.active) return;
+    const x = item.x - this.cameraX;
+    if (x < -40 || x > WIDTH + 40) return;
+    const y = item.y - 18 + Math.sin(this.tick * .09 + item.x) * 4;
+    this.ellipse(x, item.y + 3, 25, 6, '#514f4566');
+    this.ellipse(x, y, 34, 20, '#fff3ba44');
+    this.diamond(x, y + 5, 25, 13, '#ae7345');
+    this.diamond(x, y + 2, 24, 12, '#e9b67d');
+    this.diamond(x, y - 2, 21, 10, '#fff9e9');
+    this.line(x - 9, y - 7, x + 7, y - 7, 2, '#ffffff');
+    const sparkle = Math.sin(this.tick * .13 + item.x) * 3;
+    this.rect(x - 30, y - 17 + sparkle, 4, 4, '#ffe4a0');
+    this.rect(x + 27, y - 21 - sparkle, 3, 3, '#ffffff');
+  }
+
+  fighter(actor, hero = false) {
+    const x = actor.x - this.cameraX, y = actor.y, z = actor.z || 0;
+    const boss = actor.type === 'boss', fast = actor.type === 'fast', lady = actor.type === 'lady';
+    const face = actor.face || 1, step = Math.sin(actor.step || 0) * 3;
+    this.ellipse(x, y + 3, boss ? 38 : 29, 8, '#10172499');
+    if (hero && actor.inv > 0 && Math.floor(this.tick / 4) % 2 === 0) return;
+    if (hero && actor.powerTime > 0) this.ellipse(x, y - (actor.z || 0) - 53, 38, 63, '#ffe79a33');
+    const part = (left, top, width, height, tint) => this.rect(x + (face === 1 ? left : -left - width), y - z + top, width, height, tint);
+    if (lady) {
+      const jacket = actor.hit > 0 ? '#fff6d8' : '#9a6e8d';
+      const skirt = actor.hit > 0 ? '#e1b45e' : '#543c5b';
+      const skinTone = '#d4a681';
+      const striking = actor.strike > 0;
+      part(-14 + step, -25, 10, 23, '#453a4d');
+      part(5 - step, -25, 10, 23, '#453a4d');
+      part(-17 + step, -5, 15, 5, '#251f30');
+      part(3 - step, -5, 15, 5, '#251f30');
+      part(-23, -52, 46, 31, skirt);
+      part(-26, -27, 52, 7, '#755473');
+      part(-21, -84, 42, 38, jacket);
+      part(-15, -79, 30, 30, '#b48ba6');
+      part(-29, -79, 10, 33, jacket);
+      part(-29, -49, 10, 10, skinTone);
+      part(19, -79, striking ? 34 : 10, 13, jacket);
+      part(striking ? 45 : 21, -66, 10, 19, skinTone);
+      part(-16, -113, 32, 34, '#b8b4b1');
+      part(-12, -108, 24, 28, skinTone);
+      part(-18, -113, 36, 10, '#c7c1bd');
+      part(-18, -103, 7, 28, '#b8b4b1');
+      part(11, -103, 7, 28, '#b8b4b1');
+      part(-21, -117, 42, 5, '#593e58');
+      part(-14, -123, 28, 8, '#744c67');
+      part(7, -128, 4, 9, '#e8c98c');
+      part(-9, -97, 8, 3, '#4d3e48');
+      part(3, -97, 8, 3, '#4d3e48');
+      part(-1, -96, 3, 2, '#4d3e48');
+      for (let i = 0; i < 5; i++) part(-9 + i * 4, -81 + (i % 2), 3, 3, '#f2e7d0');
+      const bagX = striking ? 43 : 24;
+      part(bagX + 3, -54, 15, 5, '#8e6176');
+      part(bagX, -49, 21, 20, '#693e59');
+      part(bagX + 4, -43, 13, 3, '#b68c9e');
+      if (actor.hp > 0 && actor.hp < actor.max) {
+        this.rect(x - 22, y - z - 140, 44, 5, '#162033');
+        this.rect(x - 22, y - z - 140, 44 * actor.hp / actor.max, 5, '#e5a2c6');
+      }
+      return;
+    }
+    const skin = hero ? '#dfb28d' : boss ? '#b8856b' : fast ? '#d59b83' : '#c49880';
+    let coat = hero ? '#5ad4df' : boss ? '#a5568b' : fast ? '#eea34d' : '#bb626e';
+    let dark = hero ? '#207b93' : boss ? '#663c6b' : fast ? '#aa6436' : '#783d51';
+    if (actor.hit > 0) { coat = '#fff6d8'; dark = '#e1b45e'; }
+    part(-18 + step, -33, 14, 30, hero ? '#263c65' : '#29384e');
+    part(5 - step, -33, 14, 30, hero ? '#25395e' : '#2c364d');
+    part(-21 + step, -6, 20, 7, '#121a2b'); part(4 - step, -6, 20, 7, '#121a2b');
+    part(-22, -81, boss ? 48 : 44, 49, dark); part(-17, -78, boss ? 38 : 34, 42, coat);
+    part(-18, -39, 36, 6, '#242a3e'); part(0, -39, 8, 5, hero ? '#ffdb6c' : '#b9b9ad');
+    part(-29, -77, 11, 34, coat); part(-29, -47, 12, 12, skin);
+    const punching = hero && actor.attack > 0;
+    part(18, -76, punching ? 48 : 11, 13, coat);
+    part(punching ? 59 : 18, -64, 12, punching ? 14 : 22, skin);
+    part(-16, -110, 32, 31, skin); part(-18, -112, 36, 10, hero ? '#20283d' : '#272131');
+    part(-16, -103, 8, 8, hero ? '#ffcf54' : '#302634');
+    part(1, -96, 5, 4, '#273043'); part(14, -94, 6, 6, skin);
+    if (hero) {
+      part(-20, -111, 41, 5, '#ffcf54'); part(-24, -106, 12, 5, '#ffcf54');
+      part(-29, -102, 11, 4, '#ffcf54');
+    }
+    if (boss) {
+      part(-25, -85, 8, 45, '#8e4a77'); part(19, -86, 9, 45, '#8e4a77');
+      part(-5, -112, 19, 5, '#e09aab');
+    }
+    if (punching) {
+      part(46, -74, 32, 3, '#fff0af'); part(68, -85, 3, 22, '#fff0af');
+      part(75, -77, 9, 8, '#ffcf54');
+    }
+    if (hero && actor.powerTime > 0) {
+      part(-25, -81, 5, 30, '#ffdf83');
+      part(19, -81, 5, 30, '#ffdf83');
+    }
+    if (!hero && actor.hp > 0 && actor.hp < actor.max) {
+      this.rect(x - 22, y - z - 130, 44, 5, '#162033');
+      this.rect(x - 22, y - z - 130, 44 * actor.hp / actor.max, 5, boss ? '#f2a0c9' : '#ffbb6c');
+    }
+  }
+
+  sophieClapping() {
+    const x = 728 + Math.max(0, 30 - this.victoryTime) * 8;
+    const y = 390;
+    const skin = '#dfb08e';
+    const suit = '#324b69';
+    const clap = (1 - Math.cos(this.victoryTime * .42)) / 2;
+    const handGap = 25 - clap * 20;
+    this.ellipse(x, y + 3, 30, 7, '#0b1528aa');
+    this.rect(x - 16, y - 28, 12, 27, '#27354e');
+    this.rect(x + 4, y - 28, 12, 27, '#27354e');
+    this.rect(x - 18, y - 4, 16, 5, '#141e31');
+    this.rect(x + 3, y - 4, 16, 5, '#141e31');
+    this.rect(x - 24, y - 77, 48, 51, suit);
+    this.rect(x - 17, y - 74, 34, 47, '#435d7c');
+    this.line(x - 10, y - 70, x + 12, y - 29, 6, '#2b569a');
+    this.line(x - 7, y - 70, x + 15, y - 29, 5, '#f2eee3');
+    this.line(x - 4, y - 70, x + 18, y - 29, 4, '#d75d5b');
+    this.rect(x - 20, y - 111, 40, 35, '#4d3940');
+    this.rect(x - 14, y - 106, 28, 29, skin);
+    this.rect(x - 18, y - 111, 36, 10, '#4d3940');
+    this.rect(x - 20, y - 100, 7, 26, '#4d3940');
+    this.rect(x + 13, y - 100, 7, 26, '#4d3940');
+    this.rect(x - 7, y - 91, 3, 3, '#4a3940');
+    this.rect(x + 5, y - 91, 3, 3, '#4a3940');
+    this.rect(x - 3, y - 82, 7, 2, '#a35f63');
+    for (const side of [-1, 1]) {
+      this.line(x + side * 22, y - 67, x + side * 27, y - 52, 10, suit);
+      this.line(x + side * 27, y - 52, x + side * handGap, y - 59, 9, suit);
+      this.ellipse(x + side * handGap, y - 59, 6, 6, skin);
+    }
+    if (clap > .86) {
+      this.line(x, y - 74, x, y - 84, 3, '#ffcf54');
+      this.line(x - 8, y - 71, x - 13, y - 77, 3, '#ffcf54');
+      this.line(x + 8, y - 71, x + 13, y - 77, 3, '#ffcf54');
+    }
+    this.text(x, 268, 'BRAVO !', 18, '#ffcf54');
+    this.rect(x - 92, 394, 184, 37, '#203148');
+    this.text(x, 404, 'SOPHIE JOISSAINS', 14, '#f6f1e8');
+    this.text(x, 422, 'MAIRE D’AIX', 11, '#b9c9d8');
+  }
+
+}

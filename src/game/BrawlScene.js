@@ -1,0 +1,334 @@
+import Phaser from 'phaser';
+import { WIDTH, HEIGHT, WORLD, ROI_RENE_X, FINISH_X, waves, enemyTypes, clamp, rand, createPlayer, createCalissons, createWaveEnemies, collectCalisson, punchDamage, reachedFinish } from './model.js';
+import { GameInput } from './Input.js';
+import { BackdropArt } from './render/BackdropArt.js';
+import { ActorArt } from './render/ActorArt.js';
+
+function color(value) {
+  return [parseInt(value.slice(1, 7), 16), value.length === 9 ? parseInt(value.slice(7), 16) / 255 : 1];
+}
+
+export default class BrawlScene extends Phaser.Scene {
+  constructor() { super('Brawl'); }
+
+  create() {
+    this.graphics = this.add.graphics();
+    this.graphics.setDepth(0);
+    this.overlayGraphics = this.add.graphics();
+    this.overlayGraphics.setDepth(2);
+    this.overlaying = false;
+    this.textPool = [];
+    this.backdropArt = new BackdropArt(this);
+    this.actorArt = new ActorArt(this);
+    this.mode = 'title';
+    this.player = null;
+    this.enemies = [];
+    this.particles = [];
+    this.popups = [];
+    const coats = ['#b65f56', '#587b8f', '#d2a35e', '#687b5f', '#93688b', '#d08162'];
+    const skinTones = ['#d7a47d', '#a9795c', '#ecc39a', '#8e654e'];
+    const startingX = [90, 245, 410, 595, 785, 965, 1140, 1305, 1470, 1640, 1815, 1980, 2155, 2320, 2490];
+    this.pedestrians = startingX.map((x, i) => ({
+      x, y: 322 + (i % 3) * 7,
+      speed: (i % 4 < 2 ? 1 : -1) * (.4 + (i % 3) * .17),
+      coat: coats[i % coats.length], skin: skinTones[i % skinTones.length],
+      hair: i % 3 === 0 ? '#3d333b' : '#655244', phase: i * 1.7,
+      bag: i % 4 === 0,
+    }));
+    this.cameraX = 0;
+    this.score = 0;
+    this.wave = 0;
+    this.waveActive = false;
+    this.flash = 0;
+    this.shake = 0;
+    this.tick = 0;
+    this.victoryTime = 0;
+    this.announcement = '';
+    this.announceTime = 0;
+
+    this.controls = new GameInput(this);
+    this.controls.bind();
+  }
+
+  soundEffect(frequency = 220, duration = .08, type = 'square', volume = .05) {
+    try {
+      const context = this.audioContext || (this.audioContext = new (window.AudioContext || window.webkitAudioContext)());
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, context.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(Math.max(50, frequency * .55), context.currentTime + duration);
+      gain.gain.setValueAtTime(volume, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + duration);
+      oscillator.connect(gain); gain.connect(context.destination);
+      oscillator.start(); oscillator.stop(context.currentTime + duration);
+    } catch { /* Audio is optional. */ }
+  }
+
+  startGame() {
+    this.player = createPlayer();
+    this.enemies = []; this.particles = []; this.popups = [];
+    this.calissons = createCalissons();
+    this.cameraX = 0; this.score = 0; this.wave = 0; this.waveActive = false;
+    this.flash = 0; this.shake = 0; this.tick = 0; this.victoryTime = 0; this.announcement = ''; this.announceTime = 0;
+    this.mode = 'playing';
+  }
+
+  spawnWave() {
+    const data = waves[this.wave];
+    if (!data) return;
+    this.waveActive = true;
+    this.enemies = createWaveEnemies(this.wave);
+    this.announcement = this.wave === 2 ? 'FINAL WAVE' : `WAVE ${this.wave + 1}`;
+    this.announceTime = 110;
+    this.soundEffect(300, .25, 'sawtooth', .045);
+  }
+
+  burst(x, y, tint, count = 10) {
+    for (let i = 0; i < count; i++) this.particles.push({ x, y, vx: rand(-4, 4), vy: rand(-5, 1), life: rand(16, 33), tint, size: rand(2, 5) });
+  }
+
+  popup(x, y, message, tint = '#ffcf54') { this.popups.push({ x, y, message, tint, life: 52 }); }
+
+  punch() {
+    if (this.mode !== 'playing') { this.startGame(); return; }
+    const player = this.player;
+    if (player.cool > 0) return;
+    player.combo = player.comboTime > 0 ? (player.combo % 3) + 1 : 1;
+    player.comboTime = 40;
+    player.attack = 15;
+    player.cool = player.combo === 3 ? 24 : 15;
+    this.soundEffect(player.combo === 3 ? 155 : 220, .1, 'square', .045);
+    let hits = 0;
+    for (const enemy of this.enemies) {
+      if (enemy.dead) continue;
+      const dx = enemy.x - player.x;
+      if (dx * player.face <= 5 || dx * player.face >= (player.combo === 3 ? 105 : 82) || Math.abs(enemy.y - player.y) >= 42 || player.z >= 34) continue;
+      enemy.hp -= punchDamage(player.combo, player.powerTime > 0);
+      enemy.stun = player.combo === 3 ? 32 : 22;
+      enemy.hit = 12;
+      enemy.x += player.face * (player.combo === 3 ? 43 : 27);
+      this.burst(enemy.x, enemy.y - 48, player.combo === 3 ? '#ffcf54' : '#f4fafc', player.combo === 3 ? 16 : 9);
+      this.popup(enemy.x, enemy.y - 100, player.combo === 3 ? 'SMASH!' : 'HIT!');
+      this.shake = player.combo === 3 ? 9 : 4;
+      this.flash = player.combo === 3 ? 3 : 0;
+      this.score += enemy.hp <= 0 ? 100 : 10;
+      hits++;
+      if (enemy.hp <= 0) { enemy.dead = true; this.burst(enemy.x, enemy.y - 35, '#f77c78', 19); }
+    }
+    if (hits) this.soundEffect(player.combo === 3 ? 95 : 125, .15, 'sawtooth', .08);
+  }
+
+  jump() {
+    if (this.mode !== 'playing') { this.startGame(); return; }
+    if (this.player.z === 0) { this.player.vz = 12.4; this.soundEffect(370, .12, 'triangle', .04); }
+  }
+
+  update(_time, delta) {
+    const dt = Math.min(2, delta / 16.667);
+    this.tick += dt;
+    if (this.mode === 'win') this.victoryTime += dt;
+    for (const person of this.pedestrians) {
+      person.x += person.speed * dt;
+      if (person.x > WORLD + 100) person.x = -100;
+      if (person.x < -100) person.x = WORLD + 100;
+    }
+    if (this.mode === 'playing') this.updateGame(dt);
+    this.renderGame();
+  }
+
+  updateGame(dt) {
+    const p = this.player;
+    p.inv = Math.max(0, p.inv - dt); p.cool = Math.max(0, p.cool - dt);
+    p.attack = Math.max(0, p.attack - dt); p.comboTime = Math.max(0, p.comboTime - dt);
+    p.powerTime = Math.max(0, p.powerTime - dt);
+    if (!p.comboTime) p.combo = 0;
+    this.announceTime = Math.max(0, this.announceTime - dt);
+    this.flash = Math.max(0, this.flash - dt); this.shake = Math.max(0, this.shake - dt);
+    let { x: dx, y: dy } = this.controls.direction();
+    if (dx && dy) { dx *= .707; dy *= .707; }
+    const speed = p.attack > 0 ? 2.1 : 3.3;
+    p.x = clamp(p.x + dx * speed * dt, 42, WORLD - 42);
+    p.y = clamp(p.y + dy * speed * .67 * dt, 325, 455);
+    if (dx) p.face = Math.sign(dx);
+    if (dx || dy) p.step += dt * .22;
+    if (p.z > 0 || p.vz > 0) {
+      p.z += p.vz * dt; p.vz -= .62 * dt;
+      if (p.z < 0) { p.z = 0; p.vz = 0; this.soundEffect(100, .07, 'triangle', .03); }
+    }
+    for (const calisson of this.calissons) {
+      if (!calisson.active || Math.abs(p.x - calisson.x) > 27 || Math.abs(p.y - calisson.y) > 27 || p.z > 35) continue;
+      collectCalisson(p, calisson);
+      this.score += 50;
+      this.burst(calisson.x, calisson.y - 20, '#fff0bd', 18);
+      this.popup(calisson.x, calisson.y - 70, 'CALISSON POWER!', '#fff0bd');
+      this.soundEffect(540, .24, 'triangle', .06);
+    }
+    if (this.wave < waves.length && !this.waveActive && p.x >= waves[this.wave].x) this.spawnWave();
+    for (const enemy of this.enemies) {
+      if (enemy.dead) continue;
+      enemy.hit = Math.max(0, enemy.hit - dt);
+      enemy.strike = Math.max(0, enemy.strike - dt);
+      if (enemy.stun > 0) { enemy.stun -= dt; continue; }
+      enemy.cool = Math.max(0, enemy.cool - dt);
+      const ex = p.x - enemy.x, ey = p.y - enemy.y;
+      const distance = Math.hypot(ex, ey * 1.6);
+      if (distance > 55) {
+        const speed = enemyTypes[enemy.type].speed;
+        enemy.x += Math.sign(ex) * speed * dt;
+        enemy.y += Math.sign(ey) * speed * .55 * dt;
+        enemy.step += dt * .17;
+      } else if (enemy.cool <= 0 && p.inv <= 0 && p.z < 25) {
+        enemy.cool = enemyTypes[enemy.type].cooldown;
+        enemy.strike = 14;
+        p.hp -= enemyTypes[enemy.type].damage;
+        p.inv = 75;
+        p.x = clamp(p.x + Math.sign(ex) * 16, 42, WORLD - 42);
+        this.shake = 8; this.flash = 5;
+        this.burst(p.x, p.y - 52, '#ffb16d', 12);
+        this.popup(p.x, p.y - 105, 'OUCH!', '#ff7775');
+        this.soundEffect(90, .2, 'sawtooth', .08);
+        if (p.hp <= 0) { p.hp = 0; this.mode = 'gameover'; this.soundEffect(130, .6, 'sawtooth', .07); }
+      }
+      enemy.face = Math.sign(ex) || enemy.face;
+    }
+    this.enemies = this.enemies.filter(enemy => !enemy.dead);
+    if (this.waveActive && this.enemies.length === 0) {
+      this.waveActive = false; this.wave++;
+      if (this.wave === waves.length) { this.announcement = 'REACH ROI RENÉ'; this.announceTime = 110; this.score += 150; }
+      else { this.announcement = 'COURS CLEAR'; this.announceTime = 75; this.score += 150; }
+    }
+    if (reachedFinish(this.wave, p.x) && this.mode === 'playing') {
+      this.mode = 'win'; this.victoryTime = 0; this.score += 500; this.soundEffect(480, .45, 'triangle', .08);
+    }
+    const target = clamp(p.x - 330, 0, WORLD - WIDTH);
+    this.cameraX += (target - this.cameraX) * Math.min(1, .12 * dt);
+    for (const particle of this.particles) {
+      particle.x += particle.vx * dt; particle.y += particle.vy * dt;
+      particle.vy += .18 * dt; particle.life -= dt;
+    }
+    this.particles = this.particles.filter(particle => particle.life > 0);
+    for (const popup of this.popups) { popup.y -= .7 * dt; popup.life -= dt; }
+    this.popups = this.popups.filter(popup => popup.life > 0);
+  }
+
+  rect(x, y, width, height, tint) {
+    const [value, alpha] = color(tint);
+    this.graphics.fillStyle(value, alpha);
+    this.graphics.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+  }
+
+  ellipse(x, y, radiusX, radiusY, tint) {
+    const [value, alpha] = color(tint);
+    this.graphics.fillStyle(value, alpha);
+    this.graphics.fillEllipse(Math.round(x), Math.round(y), radiusX * 2, radiusY * 2);
+  }
+
+  diamond(x, y, radiusX, radiusY, tint) {
+    const [value, alpha] = color(tint);
+    this.graphics.fillStyle(value, alpha);
+    this.graphics.fillTriangle(x - radiusX, y, x, y - radiusY, x + radiusX, y);
+    this.graphics.fillTriangle(x - radiusX, y, x + radiusX, y, x, y + radiusY);
+  }
+
+  line(x1, y1, x2, y2, width, tint) {
+    const [value, alpha] = color(tint);
+    this.graphics.lineStyle(width, value, alpha);
+    this.graphics.beginPath(); this.graphics.moveTo(x1, y1); this.graphics.lineTo(x2, y2); this.graphics.strokePath();
+  }
+
+  text(x, y, content, size = 20, tint = '#ffffff', align = 'center', font = 'Arial') {
+    let item = this.textPool[this.textCount];
+    if (!item) { item = this.add.text(0, 0, '', { fontFamily: font }); this.textPool.push(item); }
+    this.textCount++;
+    item.setText(String(content));
+    item.setStyle({ fontFamily: font, fontSize: `${size}px`, color: tint, fontStyle: 'bold' });
+    item.setOrigin(align === 'left' ? 0 : align === 'right' ? 1 : .5, .5);
+    item.setPosition(x, y); item.setVisible(true); item.setAlpha(1);
+    item.setDepth(this.overlaying ? 3 : 1);
+  }
+
+  hud() {
+    const p = this.player;
+    this.rect(0, 0, WIDTH, 66, '#101829dd'); this.rect(0, 64, WIDTH, 2, '#687b98');
+    this.text(24, 19, 'PLAYER 1', 18, '#ffcf54', 'left');
+    this.rect(24, 33, 206, 17, '#263247');
+    this.rect(27, 36, 200 * p.hp / p.max, 11, p.hp < 30 ? '#ee6668' : '#61d6d6');
+    this.text(239, 42, `${Math.ceil(p.hp)} / 100`, 12, '#c9d5e0', 'left');
+    this.text(WIDTH - 24, 17, 'SCORE', 17, '#ffcf54', 'right');
+    this.text(WIDTH - 24, 43, String(this.score).padStart(6, '0'), 25, '#f6f2e7', 'right');
+    if (p.powerTime > 0) {
+      this.rect(18, 68, 208, 30, '#203148dd');
+      this.text(28, 82, `CALISSON POWER  ${Math.ceil(p.powerTime / 60)}s`, 15, '#fff0bd', 'left');
+      this.rect(18, 97, 208 * p.powerTime / 600, 3, '#ffcf54');
+    }
+    if (this.wave <= waves.length) {
+      this.text(WIDTH / 2, 22, this.wave === waves.length ? 'REACH ROI RENÉ' : `WAVE ${this.wave + 1} / 3`, 15, '#e4e6df');
+      this.rect(WIDTH / 2 - 78, 39, 156, 5, '#2c3b50');
+      const previous = this.wave ? waves[this.wave - 1].x : 0;
+      const destination = this.wave === waves.length ? FINISH_X : waves[this.wave].x;
+      this.rect(WIDTH / 2 - 78, 39, 156 * clamp((p.x - previous) / (destination - previous), 0, 1), 5, '#ffcf54');
+    }
+    if (this.announceTime > 0) {
+      const alpha = clamp(Math.min(1, this.announceTime / 15, (110 - this.announceTime) / 14), 0, 1);
+      this.rect(295, 94, 370, 61, '#132035dd');
+      this.rect(295, 94, 370, 3, '#ffcf54');
+      this.text(WIDTH / 2, 126, this.announcement, 38, '#ffcf54');
+      this.textPool[this.textCount - 1].setAlpha(alpha);
+    }
+    if (this.enemies.length > 0) this.text(WIDTH / 2, 83, `ENEMIES LEFT  ${this.enemies.length}`, 17, '#f5c27d');
+  }
+
+  overlay(title, subtitle, button, dead = false) {
+    const worldGraphics = this.graphics;
+    this.graphics = this.overlayGraphics;
+    this.overlaying = true;
+    this.rect(0, 0, WIDTH, HEIGHT, '#080d19c9');
+    this.rect(125, 94, 710, 343, '#152137');
+    this.rect(125, 94, 710, 3, '#5e7691'); this.rect(125, 434, 710, 3, '#5e7691');
+    this.rect(125, 94, 3, 343, '#5e7691'); this.rect(832, 94, 3, 343, '#5e7691');
+    this.rect(128, 97, 704, 7, dead ? '#ef7974' : '#ffcf54');
+    this.text(480, 165, title, 62, dead ? '#ef7974' : '#ffcf54');
+    this.text(480, 222, subtitle, 17, '#f5f2e8');
+    if (this.mode === 'title') {
+      this.text(480, 278, 'MOVE  WASD / ARROWS     •     PUNCH  J / SPACE     •     JUMP  K', 15, '#a5b7ca');
+      this.text(480, 309, 'Land three punches quickly for a heavy finishing hit.', 15, '#a5b7ca');
+    } else this.text(480, 283, `FINAL SCORE  ${String(this.score).padStart(6, '0')}`, 19, '#b8c5d5');
+    if (this.mode === 'win') this.actorArt.sophieClapping();
+    this.rect(327, 345, 306, 55, dead ? '#d66568' : '#ffcf54');
+    this.text(480, 372, button, 26, '#172033');
+    this.text(480, 415, 'Press ENTER / J or tap to play', 12, '#8fa1ba');
+    this.overlaying = false;
+    this.graphics = worldGraphics;
+  }
+
+  renderGame() {
+    this.graphics.clear();
+    this.overlayGraphics.clear();
+    this.textCount = 0;
+    const jitterX = this.shake > 0 ? rand(-this.shake, this.shake) : 0;
+    const jitterY = this.shake > 0 ? rand(-this.shake / 2, this.shake / 2) : 0;
+    this.graphics.setPosition(jitterX, jitterY);
+    this.backdropArt.backdrop();
+    for (const person of this.pedestrians) this.backdropArt.pedestrian(person);
+    if (this.mode !== 'title') for (const item of this.calissons) this.actorArt.calisson(item);
+    if (this.wave === waves.length && this.mode === 'playing') {
+      const markerX = ROI_RENE_X - this.cameraX;
+      if (markerX > 0 && markerX < WIDTH) this.text(markerX, 139 + Math.sin(this.tick * .12) * 5, '▼', 25, '#ffcf54');
+    }
+    if (this.mode === 'title') {
+      this.actorArt.fighter({ x: 430 + this.cameraX, y: 447, z: 0, face: 1, step: this.tick * .12, attack: 0, inv: 0 }, true);
+      this.actorArt.fighter({ x: 580 + this.cameraX, y: 445, z: 0, face: -1, type: 'grunt', step: this.tick * .1, hp: 4, max: 4 });
+      this.overlay('AIX 4000', 'From La Rotonde to Roi René. Take back the Cours.', 'START FIGHTING');
+    } else {
+      for (const actor of [...this.enemies, this.player].sort((a, b) => a.y - b.y)) this.actorArt.fighter(actor, actor === this.player);
+      for (const particle of this.particles) this.rect(particle.x - this.cameraX, particle.y, particle.size, particle.size, particle.tint);
+      if (this.mode === 'playing') for (const popup of this.popups) this.text(popup.x - this.cameraX, popup.y, popup.message, 22, popup.tint);
+      this.hud();
+      if (this.flash > 0) this.rect(0, 0, WIDTH, HEIGHT, '#ffffff22');
+      if (this.mode === 'gameover') this.overlay('GAME OVER', 'The Cours got the better of you.', 'TRY AGAIN', true);
+      if (this.mode === 'win') this.overlay('AIX IS YOURS', 'You made it from La Rotonde to Roi René!', 'PLAY AGAIN');
+    }
+    for (let i = this.textCount; i < this.textPool.length; i++) this.textPool[i].setVisible(false);
+  }
+}

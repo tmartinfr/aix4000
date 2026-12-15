@@ -1,0 +1,204 @@
+import { WIDTH, WORLD, ROTONDE_X, ROI_RENE_X } from '../model.js';
+import { SceneArt } from './SceneArt.js';
+
+export class BackdropArt extends SceneArt {
+  facade(x, width, height, seed) {
+    const sx = x - this.cameraX * .48, top = 292 - height;
+    if (sx + width < 0 || sx > WIDTH) return;
+    const walls = ['#e9c997', '#e6b987', '#f0d7a8', '#d8af82', '#e3c39c'];
+    this.rect(sx, top, width, height, walls[seed % walls.length]);
+    this.rect(sx - 3, top - 5, width + 6, 10, '#b88863');
+    this.rect(sx, top + 7, width, 4, '#f8e2bb');
+    this.rect(sx + 5, top - 14, width - 10, 10, '#a8755c');
+    this.rect(sx + 9, top - 20, width - 18, 8, '#be8d6e');
+    for (let row = 0; row < 2; row++) for (let col = 0; col < Math.floor(width / 35); col++) {
+      const wx = sx + 13 + col * 35, wy = top + 24 + row * 47;
+      this.rect(wx - 3, wy - 4, 24, 34, '#f6dfb5'); this.rect(wx, wy, 18, 26, '#475f68');
+      this.rect(wx + 8, wy, 2, 26, '#bd986f');
+      this.rect(wx + 2, wy + 5, 5, 11, '#8fb3aa'); this.rect(wx + 11, wy + 5, 5, 11, '#8fb3aa');
+      this.rect(wx - 5, wy + 27, 28, 4, '#b18c6c');
+      if (row === 0) {
+        this.rect(wx - 4, wy + 31, 27, 3, '#493f44');
+        for (let j = 0; j < 4; j++) this.rect(wx + j * 7 - 3, wy + 31, 2, 11, '#493f44');
+      }
+    }
+    this.rect(sx, 263, width, 29, '#9b795f'); this.rect(sx + 2, 266, width - 4, 25, '#4e625f');
+    for (let i = 8; i < width - 10; i += 31) {
+      this.rect(sx + i, 267, 3, 23, '#d7c09a'); this.rect(sx + i + 4, 269, 23, 17, '#608078');
+    }
+    if (seed % 2 === 0) {
+      this.rect(sx - 5, 257, width + 10, 7, '#a54f49'); this.rect(sx, 264, width, 17, '#c66456');
+      for (let i = 0; i < width; i += 24) this.rect(sx + i, 275, 12, 6, '#eed0a6');
+      this.text(sx + width / 2, 270, seed % 4 === 0 ? 'CAFÉ MIRABEAU' : 'BRASSERIE', 14, '#ffead0');
+    }
+  }
+
+  planeTree(x, seed) {
+    const sx = x - this.cameraX * .73;
+    if (sx < -155 || sx > WIDTH + 155) return;
+    this.rect(sx - 14, 142, 28, 167, '#846d58'); this.rect(sx - 9, 140, 11, 166, '#c4ae88');
+    for (let i = 0; i < 8; i++) this.rect(sx - 11 + (i * 7) % 12, 157 + i * 20, 5, 13, i % 2 ? '#e4d1aa' : '#6d715d');
+    for (const direction of [-1, 1]) {
+      this.line(sx, 206, sx + direction * 42, 129, 12, '#786a52');
+      this.line(sx + direction * 42, 129, sx + direction * 76, 95, 10, '#786a52');
+      this.line(sx + direction * 31, 151, sx + direction * 89, 122, 7, '#786a52');
+    }
+    const leaves = ['#476c4e', '#587b52', '#708a58', '#82935c', '#395f50'];
+    for (let i = 0; i < 23; i++) {
+      const lx = sx - 111 + (i * 67 + seed * 23) % 222, ly = 38 + (i * 41 + seed * 13) % 109;
+      this.ellipse(lx, ly, 34 + (i % 3) * 7, 23 + (i % 4) * 4, leaves[(i + seed) % leaves.length]);
+    }
+    for (let i = 0; i < 14; i++) this.ellipse(sx - 105 + (i * 53 + seed * 17) % 211, 40 + (i * 37) % 109, 15, 8, '#9ba76a');
+    this.rect(sx - 17, 302, 34, 8, '#a18b6e'); this.rect(sx - 21, 309, 42, 3, '#6e735c');
+  }
+
+  fountain(x, kind) {
+    const sx = x - this.cameraX * .82;
+    if (sx < -90 || sx > WIDTH + 90) return;
+    this.ellipse(sx, 303, 67, 13, '#6c7774'); this.ellipse(sx, 299, 61, 11, '#d5bb94');
+    this.ellipse(sx, 297, 53, 7, '#6c9a98');
+    this.rect(sx - 37, 279, 74, 19, '#bca884'); this.rect(sx - 31, 277, 62, 7, '#ddc69b');
+    if (kind === 'moss') {
+      this.ellipse(sx, 269, 34, 23, '#4c7961'); this.ellipse(sx - 7, 261, 27, 20, '#729163');
+      this.ellipse(sx + 9, 252, 18, 16, '#829865'); this.rect(sx - 3, 233, 6, 23, '#9acdc4');
+      this.rect(sx - 17, 270, 5, 17, '#76ae9e'); this.rect(sx + 24, 272, 4, 18, '#76ae9e');
+    } else {
+      this.rect(sx - 18, 265, 36, 13, '#d4c098'); this.rect(sx - 10, 243, 20, 24, '#c9b48c');
+      this.rect(sx - 4, 222, 8, 22, '#ddcba6'); this.ellipse(sx, 219, 9, 7, '#e4d3ad');
+      this.rect(sx - 31, 264, 5, 25, '#8fc5ba'); this.rect(sx + 26, 264, 5, 25, '#8fc5ba');
+    }
+    for (let i = 0; i < 5; i++) this.rect(sx - 42 + i * 19, 299 + i % 2, 8, 2, '#d9ece1');
+  }
+
+  rotonde() {
+    const x = ROTONDE_X - this.cameraX;
+    if (x < -120 || x > WIDTH + 120) return;
+    // Broad lower basin, two tiers, water jets and three crowning figures.
+    this.ellipse(x, 309, 104, 20, '#7b8c89');
+    this.ellipse(x, 303, 98, 16, '#e3d2ac');
+    this.ellipse(x, 299, 87, 11, '#75a9aa');
+    this.rect(x - 70, 289, 140, 11, '#c6b294');
+    this.rect(x - 62, 281, 124, 9, '#e6d3ac');
+    for (const side of [-1, 1]) {
+      this.ellipse(x + side * 57, 284, 12, 8, '#907e68');
+      this.rect(x + side * 54 - 4, 278, 9, 6, '#c1aa89');
+      this.line(x + side * 46, 262, x + side * 64, 283, 3, '#b9e4dc');
+      this.line(x + side * 34, 247, x + side * 48, 277, 3, '#b9e4dc');
+    }
+    this.rect(x - 31, 264, 62, 15, '#cfbb99');
+    this.ellipse(x, 262, 38, 6, '#e8d8b7');
+    this.rect(x - 20, 239, 40, 23, '#bfa986');
+    this.rect(x - 27, 235, 54, 7, '#ead9b5');
+    this.rect(x - 13, 208, 26, 28, '#c8b494');
+    this.rect(x - 20, 201, 40, 8, '#eadbbd');
+    for (const offset of [-16, 0, 16]) {
+      this.rect(x + offset - 5, 184, 10, 17, '#ede0c3');
+      this.ellipse(x + offset, 178, 6, 6, '#f2e7ce');
+    }
+    this.text(x, 166, 'LA ROTONDE', 15, '#304f5c');
+  }
+
+  roiRene() {
+    const x = ROI_RENE_X - this.cameraX;
+    if (x < -105 || x > WIDTH + 105) return;
+    this.ellipse(x, 309, 75, 15, '#758f8d');
+    this.ellipse(x, 304, 70, 11, '#ddcba5');
+    this.ellipse(x, 300, 58, 7, '#7fb7b3');
+    this.rect(x - 43, 281, 86, 20, '#c5b18f');
+    this.rect(x - 37, 277, 74, 7, '#ead9b8');
+    this.rect(x - 25, 253, 50, 25, '#bba582');
+    this.rect(x - 29, 249, 58, 6, '#e5d4b1');
+    // The king's robe, crown, sceptre and small bunch of grapes.
+    this.rect(x - 16, 210, 32, 39, '#d7c6a4');
+    this.rect(x - 20, 237, 40, 13, '#d7c6a4');
+    this.rect(x - 10, 191, 20, 19, '#eadbbb');
+    this.rect(x - 13, 186, 26, 6, '#cbb98d');
+    for (const spike of [-10, 0, 10]) this.rect(x + spike - 2, 181, 4, 7, '#d7c696');
+    this.rect(x - 24, 210, 8, 24, '#d4c09c');
+    this.rect(x + 16, 210, 8, 21, '#d4c09c');
+    this.line(x - 25, 196, x - 25, 251, 3, '#876f52');
+    this.ellipse(x + 23, 229, 6, 5, '#8e9b65');
+    this.rect(x - 21, 244, 13, 5, '#9d8a6c');
+    this.rect(x - 19, 239, 12, 5, '#c5ae89');
+    this.text(x, 165, 'ROI RENÉ', 15, '#304f5c');
+  }
+
+  terrace(x) {
+    const sx = x - this.cameraX * .61;
+    if (sx < -160 || sx > WIDTH + 160) return;
+    for (let i = 0; i < 3; i++) {
+      const tx = sx + i * 46;
+      this.ellipse(tx, 298, 17, 4, '#6c6458'); this.rect(tx - 2, 281, 4, 17, '#574944');
+      this.ellipse(tx, 280, 18, 5, '#eee0bd');
+      this.rect(tx - 22, 286, 3, 14, '#5d4942'); this.rect(tx - 26, 284, 12, 3, '#5d4942');
+      this.rect(tx + 20, 286, 3, 14, '#5d4942'); this.rect(tx + 15, 284, 12, 3, '#5d4942');
+    }
+  }
+
+  backdrop() {
+    const sky = ['#83bfd0', '#8fc5ce', '#a8d0ca', '#c4d6c5', '#e3d4b8', '#f4cba3'];
+    for (let i = 0; i < sky.length; i++) this.rect(0, i * 52, WIDTH, 52, sky[i]);
+    this.ellipse(780 - this.cameraX * .04, 70, 42, 42, '#ffe5ae');
+    for (let i = 0; i < 20; i++) this.facade(i * 139 - 50, 137 + (i % 3) * 13, 171 + (i * 31) % 35, i);
+    for (let x = 390; x < WORLD + 250; x += 620) this.terrace(x);
+    for (let x = 150; x < WORLD + 180; x += 245) this.planeTree(x, Math.floor(x / 245));
+    this.fountain(910, 'moss'); this.fountain(1820, 'stone');
+    this.rotonde(); this.roiRene();
+    this.rect(0, 310, WIDTH, 230, '#b9aa8f'); this.rect(0, 310, WIDTH, 7, '#e4d2ad');
+    this.rect(0, 317, WIDTH, 6, '#8d8776'); this.rect(0, 323, WIDTH, 217, '#b5a990');
+    for (let row = 0; row < 7; row++) {
+      const y = 329 + row * 32;
+      this.rect(0, y, WIDTH, 2, row % 2 ? '#9e967f' : '#cabba0');
+      for (let x = -100; x < WORLD + 100; x += 94) {
+        const sx = x + (row % 2) * 47 - this.cameraX;
+        if (sx > -100 && sx < WIDTH + 20) this.rect(sx, y, 2, 32, '#a39982');
+      }
+    }
+    for (let x = 0; x < WORLD; x += 173) {
+      const sx = x - this.cameraX;
+      if (sx > -100 && sx < WIDTH + 100) {
+        this.ellipse(sx + 26, 344 + (x % 3) * 35, 28, 5, '#687d6880');
+        this.ellipse(sx - 12, 407 + (x % 5) * 10, 20, 4, '#667b6880');
+        this.rect(sx + 56, 359 + (x % 4) * 29, 4, 2, '#e7d3aa');
+      }
+    }
+    for (let x = 610; x < WORLD; x += 690) {
+      const sx = x - this.cameraX;
+      if (sx > -35 && sx < WIDTH + 35) {
+        this.rect(sx, 303, 40, 18, '#b38764'); this.rect(sx + 4, 299, 32, 5, '#d4ad7e');
+        this.ellipse(sx + 20, 293, 21, 10, '#547857'); this.ellipse(sx + 9, 288, 11, 7, '#7f985e');
+      }
+    }
+    const plaque = 1580 - this.cameraX * .48;
+    if (plaque > -210 && plaque < WIDTH) {
+      this.rect(plaque, 229, 178, 34, '#efe5ca'); this.rect(plaque + 3, 232, 172, 28, '#365a68');
+      this.text(plaque + 89, 246, 'COURS MIRABEAU', 16, '#f9ebcf');
+    }
+  }
+
+  pedestrian(person) {
+    const x = person.x - this.cameraX * .73, y = person.y;
+    if (x < -25 || x > WIDTH + 25) return;
+    const stride = Math.sin(this.tick * .15 * Math.abs(person.speed) + person.phase) * 4;
+    const bob = Math.abs(stride) * .2;
+    const face = Math.sign(person.speed);
+    this.ellipse(x, y + 2, 12, 3, '#4e594d66');
+    this.rect(x - 7 + stride, y - 15, 5, 14, '#4b4d57');
+    this.rect(x + 2 - stride, y - 15, 5, 14, '#4b4d57');
+    this.rect(x - 8 + stride, y - 2, 7, 3, '#3a3740');
+    this.rect(x + 1 - stride, y - 2, 7, 3, '#3a3740');
+    this.rect(x - 9, y - 35 - bob, 18, 21, person.coat);
+    this.rect(x - 11, y - 32 - bob, 4, 17, person.coat);
+    this.rect(x + 7, y - 32 - bob, 4, 17, person.coat);
+    this.rect(x - 10, y - 18 - bob, 4, 5, person.skin);
+    this.rect(x + 7, y - 18 - bob, 4, 5, person.skin);
+    this.rect(x - 7, y - 49 - bob, 14, 15, person.skin);
+    this.rect(x - 8, y - 50 - bob, 16, 5, person.hair);
+    this.rect(x + face * 4, y - 42 - bob, 2, 2, '#3a3434');
+    if (person.bag) {
+      this.rect(x - face * 15, y - 25 - bob, 8, 10, '#7b564a');
+      this.rect(x - face * 13, y - 32 - bob, 3, 8, '#5e463e');
+    }
+  }
+
+}
