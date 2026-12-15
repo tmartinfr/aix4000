@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCalissons, createPlayer, createWaveEnemies, collectCalisson, enemyTypes, FINISH_X, punchDamage, reachedFinish, waves } from '../src/game/model.js';
+import { createCalissons, createPlayer, createWaveEnemies, collectCalisson, enemyTypes, FINISH_X, ROI_RENE_X, WORLD, punchDamage, reachedFinish, waves } from '../src/game/model.js';
 
-test('one Calisson before the final wave heals and powers the player', () => {
+test('one Calisson behind the final wave heals and powers the player', () => {
   const [calisson, ...others] = createCalissons();
   assert.equal(others.length, 0);
-  assert.ok(calisson.x < waves[2].x);
+  assert.ok(calisson.x > Math.max(...waves[2].foes.map(([, x]) => x)));
+  assert.ok(calisson.x < FINISH_X);
   const player = createPlayer();
   player.hp = 80;
   assert.equal(collectCalisson(player, calisson), true);
@@ -22,7 +23,9 @@ test('Calisson power adds one damage to regular and finishing punches', () => {
   assert.equal(punchDamage(3, true), 3);
 });
 
-test('the route finishes only after wave three at Roi René', () => {
+test('the route finishes only after wave three, beyond Roi René', () => {
+  assert.ok(FINISH_X > ROI_RENE_X + 300);
+  assert.ok(WORLD > FINISH_X + 100);
   assert.equal(reachedFinish(2, FINISH_X), false);
   assert.equal(reachedFinish(3, FINISH_X - 1), false);
   assert.equal(reachedFinish(3, FINISH_X), true);

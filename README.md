@@ -1,6 +1,8 @@
 # Aix 4000
 
-A small browser beat ’em up set on a stylized Cours Mirabeau. The level starts at the Fontaine de la Rotonde and finishes at the statue of Roi René after three waves. The game uses Phaser 4 and Vite. Its art is drawn in code, so there are no asset files to download.
+A small browser beat ’em up set on a stylized Cours Mirabeau. The level starts at the Fontaine de la Rotonde and continues beyond the statue of Roi René after three waves. The game uses Phaser 4 and Vite. Its art is drawn in code.
+
+Along the way are stylized storefronts for Monoprix, Sully, Armurerie, the fire-damaged Les Deux Garçons, and Yelloworking.
 
 ## Play locally
 
@@ -9,9 +11,9 @@ npm install
 npm run dev
 ```
 
-Open the address printed by Vite. Use **WASD** or **arrow keys** to move, **J** or **Space** to punch, and **K** to jump. Three quick punches make a heavier finishing hit. Pick up the single glowing Calisson before the final wave to restore 25 health and strengthen punches for 10 seconds. Watch for the elegant older ladies with handbag strikes in the later waves. Touch controls appear on smaller or touch screens.
+Open the address printed by Vite. Use **WASD** or **arrow keys** to move, **J** or **Space** to punch, and **K** to jump. Three quick punches make a heavier finishing hit. Pick up the single glowing Calisson behind the final wave to restore 25 health and strengthen punches for 10 seconds. Watch for the elegant older ladies with handbag strikes in the later waves. Touch controls appear on smaller or touch screens.
 
-An original street cello melody begins when you start the game. Press **M** or use the **Music** button to mute or play it.
+The supplied *Place au soleil* MIDI plays when you start the game. Press **M** or use the **Music** button to mute or play it.
 
 Run `npm run build` to create a production build in `dist/`.
 
@@ -20,7 +22,7 @@ Run `npm run build` to create a production build in `dist/`.
 - `src/main.js` starts Phaser.
 - `src/game/model.js` holds level data, enemy stats, and testable game rules.
 - `src/game/Input.js` handles keyboard and touch controls.
-- `src/game/audio/StreetCello.js` contains the music score and audio synthesis.
+- `src/game/audio/MidiScore.js` reads the bundled MIDI; `MidiMusic.js` plays it and provides sound effects.
 - `src/game/BrawlScene.js` runs the game and coordinates the other modules.
 - `src/game/render/` draws the Cours, characters, and pickups.
 

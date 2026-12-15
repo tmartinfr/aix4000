@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { WIDTH, HEIGHT, WORLD, ROI_RENE_X, FINISH_X, waves, enemyTypes, clamp, rand, createPlayer, createCalissons, createWaveEnemies, collectCalisson, punchDamage, reachedFinish } from './model.js';
+import { WIDTH, HEIGHT, WORLD, FINISH_X, waves, enemyTypes, clamp, rand, createPlayer, createCalissons, createWaveEnemies, collectCalisson, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
-import { StreetCello } from './audio/StreetCello.js';
+import { MidiMusic } from './audio/MidiMusic.js';
 import { BackdropArt } from './render/BackdropArt.js';
 import { ActorArt } from './render/ActorArt.js';
 
@@ -21,7 +21,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.textPool = [];
     this.backdropArt = new BackdropArt(this);
     this.actorArt = new ActorArt(this);
-    this.audio = new StreetCello();
+    this.audio = new MidiMusic();
     this.mode = 'title';
     this.player = null;
     this.enemies = [];
@@ -29,7 +29,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.popups = [];
     const coats = ['#b65f56', '#587b8f', '#d2a35e', '#687b5f', '#93688b', '#d08162'];
     const skinTones = ['#d7a47d', '#a9795c', '#ecc39a', '#8e654e'];
-    const startingX = [90, 245, 410, 595, 785, 965, 1140, 1305, 1470, 1640, 1815, 1980, 2155, 2320, 2490];
+    const startingX = [90, 245, 410, 595, 785, 965, 1140, 1305, 1470, 1640, 1815, 1980, 2155, 2320, 2490, 2670, 2840, 3000];
     this.pedestrians = startingX.map((x, i) => ({
       x, y: 322 + (i % 3) * 7,
       speed: (i % 4 < 2 ? 1 : -1) * (.4 + (i % 3) * .17),
@@ -200,7 +200,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.enemies = this.enemies.filter(enemy => !enemy.dead);
     if (this.waveActive && this.enemies.length === 0) {
       this.waveActive = false; this.wave++;
-      if (this.wave === waves.length) { this.announcement = 'REACH ROI RENÉ'; this.announceTime = 110; this.score += 150; }
+      if (this.wave === waves.length) { this.announcement = 'PASS ROI RENÉ'; this.announceTime = 110; this.score += 150; }
       else { this.announcement = 'COURS CLEAR'; this.announceTime = 75; this.score += 150; }
     }
     if (reachedFinish(this.wave, p.x) && this.mode === 'playing') {
@@ -268,7 +268,7 @@ export default class BrawlScene extends Phaser.Scene {
       this.rect(18, 97, 208 * p.powerTime / 600, 3, '#ffcf54');
     }
     if (this.wave <= waves.length) {
-      this.text(WIDTH / 2, 22, this.wave === waves.length ? 'REACH ROI RENÉ' : `WAVE ${this.wave + 1} / 3`, 15, '#e4e6df');
+      this.text(WIDTH / 2, 22, this.wave === waves.length ? 'PASS ROI RENÉ' : `WAVE ${this.wave + 1} / 3`, 15, '#e4e6df');
       this.rect(WIDTH / 2 - 78, 39, 156, 5, '#2c3b50');
       const previous = this.wave ? waves[this.wave - 1].x : 0;
       const destination = this.wave === waves.length ? FINISH_X : waves[this.wave].x;
@@ -319,7 +319,7 @@ export default class BrawlScene extends Phaser.Scene {
     for (const person of this.pedestrians) this.backdropArt.pedestrian(person);
     if (this.mode !== 'title') for (const item of this.calissons) this.actorArt.calisson(item);
     if (this.wave === waves.length && this.mode === 'playing') {
-      const markerX = ROI_RENE_X - this.cameraX;
+      const markerX = FINISH_X - this.cameraX;
       if (markerX > 0 && markerX < WIDTH) this.text(markerX, 139 + Math.sin(this.tick * .12) * 5, '▼', 25, '#ffcf54');
     }
     if (this.mode === 'title') {
@@ -333,7 +333,7 @@ export default class BrawlScene extends Phaser.Scene {
       this.hud();
       if (this.flash > 0) this.rect(0, 0, WIDTH, HEIGHT, '#ffffff22');
       if (this.mode === 'gameover') this.overlay('GAME OVER', 'The Cours got the better of you.', 'TRY AGAIN', true);
-      if (this.mode === 'win') this.overlay('AIX IS YOURS', 'You made it from La Rotonde to Roi René!', 'PLAY AGAIN');
+      if (this.mode === 'win') this.overlay('AIX IS YOURS', 'You made it beyond Roi René!', 'PLAY AGAIN');
     }
     for (let i = this.textCount; i < this.textPool.length; i++) this.textPool[i].setVisible(false);
   }

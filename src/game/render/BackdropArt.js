@@ -1,35 +1,93 @@
-import { WIDTH, WORLD, ROTONDE_X, ROI_RENE_X } from '../model.js';
+import { WIDTH, WORLD, ROTONDE_X, ROI_RENE_X, shops } from '../model.js';
 import { SceneArt } from './SceneArt.js';
 
 export class BackdropArt extends SceneArt {
   facade(x, width, height, seed) {
-    const sx = x - this.cameraX * .48, top = 292 - height;
+    const sx = x - this.cameraX, top = 292 - height;
     if (sx + width < 0 || sx > WIDTH) return;
+    const shop = shops.find(item => item.facade === seed);
+    const burnt = shop?.kind === 'burnt';
     const walls = ['#e9c997', '#e6b987', '#f0d7a8', '#d8af82', '#e3c39c'];
-    this.rect(sx, top, width, height, walls[seed % walls.length]);
-    this.rect(sx - 3, top - 5, width + 6, 10, '#b88863');
-    this.rect(sx, top + 7, width, 4, '#f8e2bb');
-    this.rect(sx + 5, top - 14, width - 10, 10, '#a8755c');
-    this.rect(sx + 9, top - 20, width - 18, 8, '#be8d6e');
+    this.rect(sx, top, width, height, burnt ? '#77716b' : walls[seed % walls.length]);
+    this.rect(sx - 3, top - 5, width + 6, 10, burnt ? '#393b3b' : '#b88863');
+    this.rect(sx, top + 7, width, 4, burnt ? '#575653' : '#f8e2bb');
+    this.rect(sx + 5, top - 14, width - 10, 10, burnt ? '#474747' : '#a8755c');
+    this.rect(sx + 9, top - 20, width - 18, 8, burnt ? '#383b3b' : '#be8d6e');
     for (let row = 0; row < 2; row++) for (let col = 0; col < Math.floor(width / 35); col++) {
       const wx = sx + 13 + col * 35, wy = top + 24 + row * 47;
-      this.rect(wx - 3, wy - 4, 24, 34, '#f6dfb5'); this.rect(wx, wy, 18, 26, '#475f68');
-      this.rect(wx + 8, wy, 2, 26, '#bd986f');
-      this.rect(wx + 2, wy + 5, 5, 11, '#8fb3aa'); this.rect(wx + 11, wy + 5, 5, 11, '#8fb3aa');
-      this.rect(wx - 5, wy + 27, 28, 4, '#b18c6c');
+      this.rect(wx - 3, wy - 4, 24, 34, burnt ? '#5d5954' : '#f6dfb5'); this.rect(wx, wy, 18, 26, burnt ? '#242b2d' : '#475f68');
+      this.rect(wx + 8, wy, 2, 26, burnt ? '#524b45' : '#bd986f');
+      this.rect(wx + 2, wy + 5, 5, 11, burnt ? '#3d4241' : '#8fb3aa'); this.rect(wx + 11, wy + 5, 5, 11, burnt ? '#41403b' : '#8fb3aa');
+      this.rect(wx - 5, wy + 27, 28, 4, burnt ? '#514941' : '#b18c6c');
       if (row === 0) {
         this.rect(wx - 4, wy + 31, 27, 3, '#493f44');
         for (let j = 0; j < 4; j++) this.rect(wx + j * 7 - 3, wy + 31, 2, 11, '#493f44');
       }
+      if (burnt && (row + col) % 2 === 0) {
+        this.rect(wx - 1, wy + 8, 21, 5, '#8c7564');
+        this.rect(wx - 1, wy + 17, 21, 4, '#8c7564');
+      }
     }
-    this.rect(sx, 263, width, 29, '#9b795f'); this.rect(sx + 2, 266, width - 4, 25, '#4e625f');
+    this.rect(sx, 263, width, 29, burnt ? '#4c4a47' : '#9b795f'); this.rect(sx + 2, 266, width - 4, 25, burnt ? '#2c3231' : '#4e625f');
     for (let i = 8; i < width - 10; i += 31) {
-      this.rect(sx + i, 267, 3, 23, '#d7c09a'); this.rect(sx + i + 4, 269, 23, 17, '#608078');
+      this.rect(sx + i, 267, 3, 23, burnt ? '#60544b' : '#d7c09a'); this.rect(sx + i + 4, 269, 23, 17, burnt ? '#303838' : '#608078');
     }
+    if (shop) { this.shopfront(sx, width, top, shop); return; }
     if (seed % 2 === 0) {
       this.rect(sx - 5, 257, width + 10, 7, '#a54f49'); this.rect(sx, 264, width, 17, '#c66456');
       for (let i = 0; i < width; i += 24) this.rect(sx + i, 275, 12, 6, '#eed0a6');
       this.text(sx + width / 2, 270, seed % 4 === 0 ? 'CAFÉ MIRABEAU' : 'BRASSERIE', 14, '#ffead0');
+    }
+  }
+
+  shopfront(x, width, top, shop) {
+    const center = x + width / 2;
+    if (shop.kind === 'grocery') {
+      this.rect(x - 3, 250, width + 6, 25, '#f8efe2');
+      this.rect(x, 251, width, 4, '#d95252');
+      this.text(center, 264, shop.name, 16, '#be3b43');
+      for (const offset of [9, width - 33]) {
+        this.rect(x + offset, 284, 25, 16, '#a56d46');
+        for (let i = 0; i < 3; i++) this.ellipse(x + offset + 5 + i * 7, 283, 4, 4, i % 2 ? '#f5bc63' : '#79a66d');
+      }
+      this.rect(center - 13, 276, 26, 23, '#92b8aa');
+    } else if (shop.kind === 'pub') {
+      this.rect(x - 3, 249, width + 6, 28, '#254e43');
+      this.rect(x + 4, 252, width - 8, 2, '#c6a363');
+      this.text(center, 263, shop.name, 18, '#f0d48e');
+      this.rect(x - 3, 276, width + 6, 8, '#36715d');
+      for (let i = 0; i < width; i += 25) this.rect(x + i, 278, 11, 6, '#e1c884');
+      this.rect(center - 13, 284, 26, 16, '#2b473f');
+      this.rect(center - 2, 285, 3, 15, '#c4a86d');
+    } else if (shop.kind === 'armory') {
+      this.rect(x - 3, 249, width + 6, 27, '#38434c');
+      this.rect(x + 3, 252, width - 6, 3, '#a6aeb2');
+      this.text(center, 263, shop.name, 15, '#e0cfaa');
+      this.rect(x + 8, 281, width - 16, 18, '#7b939b');
+      this.rect(x + 10, 283, width - 20, 13, '#3a515e');
+      this.rect(center - 20, 288, 40, 2, '#b8a689');
+      this.rect(center - 6, 283, 3, 13, '#b8a689');
+    } else if (shop.kind === 'burnt') {
+      for (let i = 0; i < 6; i++) {
+        this.rect(x + 8 + i * 21, top + 12 + (i % 3) * 18, 12, 19, '#3c3e3c66');
+        this.rect(x + 5 + i * 22, 267, 13, 18, '#3a3b39');
+      }
+      this.rect(x - 3, 248, width + 6, 28, '#382f2e');
+      this.rect(x + 3, 251, width - 6, 3, '#8c6e5b');
+      this.text(center, 263, shop.name, 12, '#d8bd9d');
+      this.rect(center - 18, 278, 36, 22, '#574b42');
+      this.rect(center - 17, 281, 34, 4, '#9c8068');
+      this.rect(center - 17, 290, 34, 4, '#9c8068');
+    } else if (shop.kind === 'coworking') {
+      this.rect(x - 3, 248, width + 6, 29, '#f2cc53');
+      this.rect(x + 3, 251, width - 6, 3, '#fff0a8');
+      this.text(center, 263, shop.name, 14, '#323c48');
+      this.rect(x + 7, 280, width - 14, 19, '#85aeba');
+      this.rect(x + 10, 282, width - 20, 15, '#c9e5e0');
+      for (let i = 0; i < 3; i++) {
+        this.rect(x + 20 + i * 36, 289, 22, 2, '#617b7d');
+        this.rect(x + 27 + i * 36, 283, 9, 6, '#4c6d77');
+      }
     }
   }
 
@@ -139,7 +197,7 @@ export class BackdropArt extends SceneArt {
     const sky = ['#83bfd0', '#8fc5ce', '#a8d0ca', '#c4d6c5', '#e3d4b8', '#f4cba3'];
     for (let i = 0; i < sky.length; i++) this.rect(0, i * 52, WIDTH, 52, sky[i]);
     this.ellipse(780 - this.cameraX * .04, 70, 42, 42, '#ffe5ae');
-    for (let i = 0; i < 20; i++) this.facade(i * 139 - 50, 137 + (i % 3) * 13, 171 + (i * 31) % 35, i);
+    for (let i = 0; i < Math.ceil((WORLD + 50) / 139); i++) this.facade(i * 139 - 50, 137 + (i % 3) * 13, 171 + (i * 31) % 35, i);
     for (let x = 390; x < WORLD + 250; x += 620) this.terrace(x);
     for (let x = 150; x < WORLD + 180; x += 245) this.planeTree(x, Math.floor(x / 245));
     this.fountain(910, 'moss'); this.fountain(1820, 'stone');

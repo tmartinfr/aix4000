@@ -1,9 +1,9 @@
 export const WIDTH = 960;
 export const HEIGHT = 540;
-export const WORLD = 2520;
+export const WORLD = 3060;
 export const ROTONDE_X = 115;
 export const ROI_RENE_X = 2445;
-export const FINISH_X = 2425;
+export const FINISH_X = 2820;
 
 export const waves = [
   { x: 530, foes: [['grunt', 610, 376], ['grunt', 760, 422], ['fast', 880, 345]] },
@@ -18,6 +18,14 @@ export const enemyTypes = {
   boss: { hp: 12, speed: 1.1, damage: 19, cooldown: 95 },
 };
 
+export const shops = [
+  { facade: 3, name: 'MONOPRIX', kind: 'grocery' },
+  { facade: 6, name: 'SULLY', kind: 'pub' },
+  { facade: 9, name: 'ARMURERIE', kind: 'armory' },
+  { facade: 12, name: 'LES DEUX GARÇONS', kind: 'burnt' },
+  { facade: 16, name: 'YELLOWORKING', kind: 'coworking' },
+];
+
 export const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 export const rand = (low, high) => low + Math.random() * (high - low);
 
@@ -26,7 +34,7 @@ export function createPlayer() {
 }
 
 export function createCalissons() {
-  return [{ x: 1740, y: 403, active: true }];
+  return [{ x: 2530, y: 403, active: true }];
 }
 
 export function createWaveEnemies(waveIndex) {
