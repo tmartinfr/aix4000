@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEER_SLOW_FRAMES, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, enemyTypes, FINISH_X, ROI_RENE_X, WIDTH, WORLD, playerMoveSpeed, punchDamage, reachedFinish, shops, waves } from '../src/game/model.js';
+import { BEER_SLOW_FRAMES, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, waves } from '../src/game/model.js';
 
 test('named shops occupy unique storefronts, with a double-width Cintra', () => {
   assert.equal(shops.length, 10);
@@ -8,6 +8,22 @@ test('named shops occupy unique storefronts, with a double-width Cintra', () => 
   const occupied = shops.flatMap(shop => Array.from({ length: shop.span ?? 1 }, (_, offset) => shop.facade + offset));
   assert.equal(new Set(occupied).size, occupied.length);
   assert.equal(shops.find(shop => shop.name === 'CINTRA').span, 2);
+});
+
+test('moving beside Armurerie secretly grants exactly five revolver shots', () => {
+  const armory = shops.find(shop => shop.kind === 'armory');
+  const player = createPlayer();
+  player.x = facadeX(armory.facade) + facadeWidth(armory.facade) / 2;
+  assert.equal(discoverRevolver(player), false);
+  player.y = 350;
+  assert.equal(discoverRevolver(player), true);
+  assert.equal(player.revolverAmmo, REVOLVER_ROUNDS);
+  assert.equal(discoverRevolver(player), false);
+  for (let shot = 0; shot < REVOLVER_ROUNDS; shot++) assert.equal(spendRevolverRound(player), true);
+  assert.equal(player.revolverAmmo, 0);
+  assert.equal(spendRevolverRound(player), false);
+  assert.equal(discoverRevolver(player), false);
+  assert.equal(Math.ceil(enemyTypes.boss.hp / REVOLVER_DAMAGE), 3);
 });
 
 test('one Calisson behind the final wave heals and powers the player', () => {
@@ -66,6 +82,10 @@ test('the route finishes only after wave three, beyond Roi René', () => {
 });
 
 test('wave enemies enter from the forward screen edge with configured stats', () => {
+  assert.deepEqual(waves.map(wave => wave.foes.length), [3, 5, 5]);
+  assert.ok(ENEMY_HIT_STUN < 15);
+  assert.ok(ENEMY_FINISHER_STUN < 24);
+  assert.ok(PLAYER_HIT_INVULNERABILITY < enemyTypes.grunt.cooldown);
   for (let wave = 0; wave < waves.length; wave++) {
     const cameraX = waves[wave].x - 330;
     const enemies = createWaveEnemies(wave, cameraX);
@@ -78,4 +98,26 @@ test('wave enemies enter from the forward screen edge with configured stats', ()
   }
   assert.equal(createWaveEnemies(1, 0).filter(enemy => enemy.type === 'lady').length, 1);
   assert.equal(createWaveEnemies(2, 0).filter(enemy => enemy.type === 'lady').length, 1);
+});
+
+test('flankers aim behind the player after entering from the right', () => {
+  for (let wave = 0; wave < waves.length; wave++) {
+    const enemies = createWaveEnemies(wave, 0);
+    assert.equal(enemies.filter(enemy => enemy.flank).length, wave === 0 ? 1 : 2);
+    for (const enemy of enemies) {
+      assert.equal(enemyTargetX(enemy, 500), enemy.flank ? 465 : 500);
+    }
+  }
+});
+
+test('wounded enemies become faster and attack more often', () => {
+  const boss = createWaveEnemies(2, 0).find(enemy => enemy.type === 'boss');
+  const normal = enemyPace(boss);
+  assert.equal(isEnraged(boss), false);
+  boss.hp = Math.floor(boss.max / 2);
+  assert.equal(isEnraged(boss), true);
+  assert.ok(enemyPace(boss).speed > normal.speed);
+  assert.ok(enemyPace(boss).cooldown < normal.cooldown);
+  boss.hp = 0;
+  assert.equal(isEnraged(boss), false);
 });

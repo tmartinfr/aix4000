@@ -1,7 +1,16 @@
-import { WIDTH } from '../model.js';
+import { WIDTH, isEnraged } from '../model.js';
 import { SceneArt } from './SceneArt.js';
 
 export class ActorArt extends SceneArt {
+  bullet(shot) {
+    const x = shot.x - this.cameraX;
+    if (x < -30 || x > WIDTH + 30) return;
+    const direction = Math.sign(shot.vx);
+    this.line(x - direction * 17, shot.y, x, shot.y, 3, '#ffb759');
+    this.ellipse(x, shot.y, 8, 4, '#fff0bd');
+    this.ellipse(x, shot.y, 3, 2, '#ffffff');
+  }
+
   beer(item) {
     if (!item.active) return;
     const x = item.x - this.cameraX;
@@ -39,14 +48,16 @@ export class ActorArt extends SceneArt {
   fighter(actor, hero = false) {
     const x = actor.x - this.cameraX, y = actor.y, z = actor.z || 0;
     const boss = actor.type === 'boss', fast = actor.type === 'fast', lady = actor.type === 'lady';
+    const enraged = !hero && isEnraged(actor);
     const face = actor.face || 1, step = Math.sin(actor.step || 0) * 3;
     this.ellipse(x, y + 3, boss ? 38 : 29, 8, '#10172499');
+    if (enraged) this.ellipse(x, y - z - 52, boss ? 42 : 34, 57, '#ff615533');
     if (hero && actor.inv > 0 && Math.floor(this.tick / 4) % 2 === 0) return;
     if (hero && actor.powerTime > 0) this.ellipse(x, y - (actor.z || 0) - 53, 38, 63, '#ffe79a33');
     const part = (left, top, width, height, tint) => this.rect(x + (face === 1 ? left : -left - width), y - z + top, width, height, tint);
     if (lady) {
-      const jacket = actor.hit > 0 ? '#fff6d8' : '#9a6e8d';
-      const skirt = actor.hit > 0 ? '#e1b45e' : '#543c5b';
+      const jacket = actor.hit > 0 ? '#fff6d8' : enraged ? '#bd525d' : '#9a6e8d';
+      const skirt = actor.hit > 0 ? '#e1b45e' : enraged ? '#6d354b' : '#543c5b';
       const skinTone = '#d4a681';
       const striking = actor.strike > 0;
       part(-14 + step, -25, 10, 23, '#453a4d');
@@ -79,13 +90,14 @@ export class ActorArt extends SceneArt {
       part(bagX + 4, -43, 13, 3, '#b68c9e');
       if (actor.hp > 0 && actor.hp < actor.max) {
         this.rect(x - 22, y - z - 140, 44, 5, '#162033');
-        this.rect(x - 22, y - z - 140, 44 * actor.hp / actor.max, 5, '#e5a2c6');
+        this.rect(x - 22, y - z - 140, 44 * actor.hp / actor.max, 5, enraged ? '#ff746e' : '#e5a2c6');
       }
       return;
     }
     const skin = hero ? '#dfb28d' : boss ? '#b8856b' : fast ? '#d59b83' : '#c49880';
     let coat = hero ? '#5ad4df' : boss ? '#a5568b' : fast ? '#eea34d' : '#bb626e';
     let dark = hero ? '#207b93' : boss ? '#663c6b' : fast ? '#aa6436' : '#783d51';
+    if (enraged) { coat = '#d55b54'; dark = '#78383d'; }
     if (actor.hit > 0) { coat = '#fff6d8'; dark = '#e1b45e'; }
     part(-18 + step, -33, 14, 30, hero ? '#263c65' : '#29384e');
     part(5 - step, -33, 14, 30, hero ? '#25395e' : '#2c364d');
@@ -94,8 +106,10 @@ export class ActorArt extends SceneArt {
     part(-18, -39, 36, 6, '#242a3e'); part(0, -39, 8, 5, hero ? '#ffdb6c' : '#b9b9ad');
     part(-29, -77, 11, 34, coat); part(-29, -47, 12, 12, skin);
     const punching = hero && actor.attack > 0;
-    part(18, -76, punching ? 48 : 11, 13, coat);
-    part(punching ? 59 : 18, -64, 12, punching ? 14 : 22, skin);
+    const armed = hero && (actor.revolverAmmo > 0 || actor.gunFlash > 0);
+    const raised = punching || armed;
+    part(18, -76, raised ? 48 : 11, 13, coat);
+    part(raised ? 59 : 18, -64, 12, raised ? 14 : 22, skin);
     part(-16, -110, 32, 31, skin); part(-18, -112, 36, 10, hero ? '#20283d' : '#272131');
     part(-16, -103, 8, 8, hero ? '#ffcf54' : '#302634');
     part(1, -96, 5, 4, '#273043'); part(14, -94, 6, 6, skin);
@@ -107,9 +121,14 @@ export class ActorArt extends SceneArt {
       part(-25, -85, 8, 45, '#8e4a77'); part(19, -86, 9, 45, '#8e4a77');
       part(-5, -112, 19, 5, '#e09aab');
     }
-    if (punching) {
+    if (punching && !actor.gunFlash) {
       part(46, -74, 32, 3, '#fff0af'); part(68, -85, 3, 22, '#fff0af');
       part(75, -77, 9, 8, '#ffcf54');
+    }
+    if (armed) {
+      part(67, -69, 23, 8, '#434c59');
+      part(63, -61, 8, 14, '#6d4a3b');
+      if (actor.gunFlash > 6) this.ellipse(x + face * 96, y - z - 65, 16, 8, '#ffe49c');
     }
     if (hero && actor.powerTime > 0) {
       part(-25, -81, 5, 30, '#ffdf83');
@@ -117,7 +136,7 @@ export class ActorArt extends SceneArt {
     }
     if (!hero && actor.hp > 0 && actor.hp < actor.max) {
       this.rect(x - 22, y - z - 130, 44, 5, '#162033');
-      this.rect(x - 22, y - z - 130, 44 * actor.hp / actor.max, 5, boss ? '#f2a0c9' : '#ffbb6c');
+      this.rect(x - 22, y - z - 130, 44 * actor.hp / actor.max, 5, enraged ? '#ff746e' : boss ? '#f2a0c9' : '#ffbb6c');
     }
   }
 

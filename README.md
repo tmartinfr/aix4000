@@ -13,6 +13,8 @@ npm run dev
 
 Open the address printed by Vite. Use **WASD** or **arrow keys** to move, **J** or **Space** to punch, and **K** to jump. Three quick punches make a heavier finishing hit. Pick up the single glowing Calisson behind the final wave to restore 25 health and strengthen punches for 10 seconds. Beers along the route slow your movement for eight seconds; the HUD shows when the effect wears off. Watch for the elegant older ladies with handbag strikes in the later waves. Touch controls appear on smaller or touch screens.
 
+Later waves have more enemies. Some circle behind you, and wounded enemies turn red, move faster, and attack more often. Keep moving and use jumps to avoid their attacks.
+
 The supplied *Place au soleil* MIDI plays when you start the game. Press **M** or use the **Music** button to mute or play it.
 
 Run `npm run build` to create a production build in `dist/`.

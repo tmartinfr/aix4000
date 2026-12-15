@@ -1,4 +1,4 @@
-import { WIDTH, WORLD, ROTONDE_X, ROI_RENE_X, shops } from '../model.js';
+import { WIDTH, WORLD, ROTONDE_X, ROI_RENE_X, shops, facadeX, facadeWidth } from '../model.js';
 import { SceneArt } from './SceneArt.js';
 
 export class BackdropArt extends SceneArt {
@@ -239,7 +239,7 @@ export class BackdropArt extends SceneArt {
     this.ellipse(780 - this.cameraX * .04, 70, 42, 42, '#ffe5ae');
     for (let i = 0; i < Math.ceil((WORLD + 50) / 139); i++) {
       const span = shops.find(shop => shop.facade === i)?.span ?? 1;
-      this.facade(i * 139 - 50, span > 1 ? span * 139 - 2 : 137 + (i % 3) * 13, 171 + (i * 31) % 35, i);
+      this.facade(facadeX(i), facadeWidth(i, span), 171 + (i * 31) % 35, i);
       i += span - 1;
     }
     for (let x = 390; x < WORLD + 250; x += 620) this.terrace(x);

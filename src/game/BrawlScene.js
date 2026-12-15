@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, waves, enemyTypes, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, playerMoveSpeed, punchDamage, reachedFinish } from './model.js';
+import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, PLAYER_HIT_INVULNERABILITY, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, waves, enemyTypes, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
 import { MidiMusic } from './audio/MidiMusic.js';
 import { BackdropArt } from './render/BackdropArt.js';
@@ -25,6 +25,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.mode = 'title';
     this.player = null;
     this.enemies = [];
+    this.shots = [];
     this.particles = [];
     this.popups = [];
     const coats = ['#b65f56', '#587b8f', '#d2a35e', '#687b5f', '#93688b', '#d08162'];
@@ -71,7 +72,7 @@ export default class BrawlScene extends Phaser.Scene {
 
   startGame() {
     this.player = createPlayer();
-    this.enemies = []; this.particles = []; this.popups = [];
+    this.enemies = []; this.shots = []; this.particles = []; this.popups = [];
     this.calissons = createCalissons();
     this.beers = createBeers();
     this.cameraX = 0; this.score = 0; this.wave = 0; this.waveActive = false;
@@ -94,12 +95,42 @@ export default class BrawlScene extends Phaser.Scene {
     for (let i = 0; i < count; i++) this.particles.push({ x, y, vx: rand(-4, 4), vy: rand(-5, 1), life: rand(16, 33), tint, size: rand(2, 5) });
   }
 
-  popup(x, y, message, tint = '#ffcf54') { this.popups.push({ x, y, message, tint, life: 52 }); }
+  popup(x, y, message, tint = '#ffcf54', life = 52, badge = false) { this.popups.push({ x, y, message, tint, life, badge }); }
+
+  hitEnemy(enemy, damage, knockback, stun, tint, message, burstCount) {
+    const alreadyEnraged = isEnraged(enemy);
+    enemy.hp -= damage;
+    if (!alreadyEnraged && isEnraged(enemy)) {
+      enemy.cool = Math.min(enemy.cool, 20);
+      this.popup(enemy.x, enemy.y - 126, 'ENRAGED!', '#ff746e');
+    }
+    enemy.stun = stun;
+    enemy.hit = 12;
+    enemy.x += knockback;
+    this.burst(enemy.x, enemy.y - 48, tint, burstCount);
+    this.popup(enemy.x, enemy.y - 100, message, tint);
+    this.score += enemy.hp <= 0 ? 100 : 10;
+    if (enemy.hp <= 0) { enemy.dead = true; this.burst(enemy.x, enemy.y - 35, '#f77c78', 19); }
+  }
+
+  fireRevolver() {
+    const player = this.player;
+    player.combo = 0;
+    player.comboTime = 0;
+    player.attack = 12;
+    player.cool = player.revolverAmmo > 0 ? 30 : 15;
+    player.gunFlash = 12;
+    this.shots.push({ x: player.x + player.face * 92, lastX: player.x, y: player.y - player.z - 65, laneY: player.y, vx: player.face * 14, life: 42 });
+    this.shake = 6;
+    this.flash = 2;
+    this.audio.playGunshot();
+  }
 
   punch() {
     if (this.mode !== 'playing') { this.startGame(); return; }
     const player = this.player;
     if (player.cool > 0) return;
+    if (spendRevolverRound(player)) { this.fireRevolver(); return; }
     player.combo = player.comboTime > 0 ? (player.combo % 3) + 1 : 1;
     player.comboTime = 40;
     player.attack = 15;
@@ -110,17 +141,10 @@ export default class BrawlScene extends Phaser.Scene {
       if (enemy.dead) continue;
       const dx = enemy.x - player.x;
       if (dx * player.face <= 5 || dx * player.face >= (player.combo === 3 ? 105 : 82) || Math.abs(enemy.y - player.y) >= 42 || player.z >= 34) continue;
-      enemy.hp -= punchDamage(player.combo, player.powerTime > 0);
-      enemy.stun = player.combo === 3 ? 32 : 22;
-      enemy.hit = 12;
-      enemy.x += player.face * (player.combo === 3 ? 43 : 27);
-      this.burst(enemy.x, enemy.y - 48, player.combo === 3 ? '#ffcf54' : '#f4fafc', player.combo === 3 ? 16 : 9);
-      this.popup(enemy.x, enemy.y - 100, player.combo === 3 ? 'SMASH!' : 'HIT!');
+      this.hitEnemy(enemy, punchDamage(player.combo, player.powerTime > 0), player.face * (player.combo === 3 ? 43 : 27), player.combo === 3 ? ENEMY_FINISHER_STUN : ENEMY_HIT_STUN, player.combo === 3 ? '#ffcf54' : '#f4fafc', player.combo === 3 ? 'SMASH!' : 'HIT!', player.combo === 3 ? 16 : 9);
       this.shake = player.combo === 3 ? 9 : 4;
       this.flash = player.combo === 3 ? 3 : 0;
-      this.score += enemy.hp <= 0 ? 100 : 10;
       hits++;
-      if (enemy.hp <= 0) { enemy.dead = true; this.burst(enemy.x, enemy.y - 35, '#f77c78', 19); }
     }
     if (hits) this.soundEffect(player.combo === 3 ? 95 : 125, .15, 'sawtooth', .08);
   }
@@ -147,6 +171,7 @@ export default class BrawlScene extends Phaser.Scene {
     const p = this.player;
     p.inv = Math.max(0, p.inv - dt); p.cool = Math.max(0, p.cool - dt);
     p.attack = Math.max(0, p.attack - dt); p.comboTime = Math.max(0, p.comboTime - dt);
+    p.gunFlash = Math.max(0, p.gunFlash - dt);
     p.powerTime = Math.max(0, p.powerTime - dt);
     p.slowTime = Math.max(0, p.slowTime - dt);
     if (!p.comboTime) p.combo = 0;
@@ -162,6 +187,11 @@ export default class BrawlScene extends Phaser.Scene {
     if (p.z > 0 || p.vz > 0) {
       p.z += p.vz * dt; p.vz -= .62 * dt;
       if (p.z < 0) { p.z = 0; p.vz = 0; this.soundEffect(100, .07, 'triangle', .03); }
+    }
+    if (discoverRevolver(p)) {
+      this.burst(p.x, p.y - 48, '#ffe49c', 18);
+      this.popup(p.x, p.y - 122, 'S&W 500 • 5 ROUNDS', '#ffe49c', 80, true);
+      this.soundEffect(620, .12, 'triangle', .035);
     }
     for (const calisson of this.calissons) {
       if (!calisson.active || Math.abs(p.x - calisson.x) > 27 || Math.abs(p.y - calisson.y) > 27 || p.z > 35) continue;
@@ -180,6 +210,21 @@ export default class BrawlScene extends Phaser.Scene {
       this.soundEffect(260, .2, 'triangle', .05);
     }
     if (this.wave < waves.length && !this.waveActive && p.x >= waves[this.wave].x) this.spawnWave();
+    for (const shot of this.shots) {
+      shot.x += shot.vx * dt;
+      shot.life -= dt;
+      const left = Math.min(shot.lastX, shot.x) - 22;
+      const right = Math.max(shot.lastX, shot.x) + 22;
+      shot.lastX = shot.x;
+      for (const enemy of this.enemies) {
+        if (enemy.dead || enemy.x < left || enemy.x > right || Math.abs(shot.laneY - enemy.y) >= 42) continue;
+        this.hitEnemy(enemy, REVOLVER_DAMAGE, Math.sign(shot.vx) * 38, ENEMY_HIT_STUN, '#ffe49c', 'BANG!', 18);
+        shot.life = 0;
+        this.shake = 7;
+        break;
+      }
+    }
+    this.shots = this.shots.filter(shot => shot.life > 0 && shot.x > -50 && shot.x < WORLD + 50);
     for (const enemy of this.enemies) {
       if (enemy.dead) continue;
       enemy.hit = Math.max(0, enemy.hit - dt);
@@ -188,16 +233,17 @@ export default class BrawlScene extends Phaser.Scene {
       enemy.cool = Math.max(0, enemy.cool - dt);
       const ex = p.x - enemy.x, ey = p.y - enemy.y;
       const distance = Math.hypot(ex, ey * 1.6);
-      if (distance > 55) {
-        const speed = enemyTypes[enemy.type].speed;
-        enemy.x += Math.sign(ex) * speed * dt;
-        enemy.y += Math.sign(ey) * speed * .55 * dt;
+      const targetX = enemyTargetX(enemy, p.x);
+      const pace = enemyPace(enemy);
+      if (distance > 55 || (enemy.flank && enemy.x > targetX + 8)) {
+        enemy.x += Math.sign(targetX - enemy.x) * pace.speed * dt;
+        enemy.y += Math.sign(ey) * pace.speed * .55 * dt;
         enemy.step += dt * .17;
       } else if (enemy.cool <= 0 && p.inv <= 0 && p.z < 25) {
-        enemy.cool = enemyTypes[enemy.type].cooldown;
+        enemy.cool = pace.cooldown;
         enemy.strike = 14;
         p.hp -= enemyTypes[enemy.type].damage;
-        p.inv = 75;
+        p.inv = PLAYER_HIT_INVULNERABILITY;
         p.x = clamp(p.x + Math.sign(ex) * 16, 42, WORLD - 42);
         this.shake = 8; this.flash = 5;
         this.burst(p.x, p.y - 52, '#ffb16d', 12);
@@ -272,6 +318,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.text(239, 42, `${Math.ceil(p.hp)} / 100`, 12, '#c9d5e0', 'left');
     this.text(WIDTH - 24, 17, 'SCORE', 17, '#ffcf54', 'right');
     this.text(WIDTH - 24, 43, String(this.score).padStart(6, '0'), 25, '#f6f2e7', 'right');
+    if (p.revolverAmmo > 0 || p.gunFlash > 0) this.text(WIDTH - 24, 82, `S&W 500   ${p.revolverAmmo} / ${REVOLVER_ROUNDS}`, 16, '#ffe49c', 'right');
     if (p.powerTime > 0) {
       this.rect(18, 68, 208, 30, '#203148dd');
       this.text(28, 82, `CALISSON POWER  ${Math.ceil(p.powerTime / 60)}s`, 15, '#fff0bd', 'left');
@@ -345,8 +392,16 @@ export default class BrawlScene extends Phaser.Scene {
       this.overlay('AIX 4000', 'From La Rotonde to Roi René. Take back the Cours.', 'START FIGHTING');
     } else {
       for (const actor of [...this.enemies, this.player].sort((a, b) => a.y - b.y)) this.actorArt.fighter(actor, actor === this.player);
+      for (const shot of this.shots) this.actorArt.bullet(shot);
       for (const particle of this.particles) this.rect(particle.x - this.cameraX, particle.y, particle.size, particle.size, particle.tint);
-      if (this.mode === 'playing') for (const popup of this.popups) this.text(popup.x - this.cameraX, popup.y, popup.message, 22, popup.tint);
+      if (this.mode === 'playing') for (const popup of this.popups) {
+        const x = popup.x - this.cameraX;
+        if (popup.badge) {
+          this.rect(x - 145, popup.y - 20, 290, 40, '#1b2a42e8');
+          this.rect(x - 145, popup.y + 17, 290, 3, '#ffe49c');
+        }
+        this.text(x, popup.y, popup.message, 22, popup.tint);
+      }
       this.hud();
       if (this.flash > 0) this.rect(0, 0, WIDTH, HEIGHT, '#ffffff22');
       if (this.mode === 'gameover') this.overlay('GAME OVER', 'The Cours got the better of you.', 'TRY AGAIN', true);

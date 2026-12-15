@@ -130,6 +130,44 @@ export class MidiMusic {
     }
   }
 
+  playGunshot() {
+    try {
+      const context = this.ensureContext();
+      if (!context) return;
+      context.resume();
+      const now = context.currentTime;
+      const duration = .16;
+      const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate);
+      const noise = buffer.getChannelData(0);
+      for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
+      const crack = context.createBufferSource();
+      crack.buffer = buffer;
+      const filter = context.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = 320;
+      const crackGain = context.createGain();
+      crackGain.gain.setValueAtTime(.42, now);
+      crackGain.gain.exponentialRampToValueAtTime(.001, now + duration);
+      crack.connect(filter);
+      filter.connect(crackGain);
+      crackGain.connect(this.effectBus);
+      crack.start(now);
+      crack.stop(now + duration);
+
+      const thump = context.createOscillator();
+      const thumpGain = context.createGain();
+      thump.type = 'triangle';
+      thump.frequency.setValueAtTime(175, now);
+      thump.frequency.exponentialRampToValueAtTime(55, now + .13);
+      thumpGain.gain.setValueAtTime(.2, now);
+      thumpGain.gain.exponentialRampToValueAtTime(.001, now + .14);
+      thump.connect(thumpGain);
+      thumpGain.connect(this.effectBus);
+      thump.start(now);
+      thump.stop(now + .15);
+    } catch { /* The game remains playable without audio. */ }
+  }
+
   playEffect(frequency = 220, duration = .08, type = 'square', volume = .05) {
     try {
       const context = this.ensureContext();
