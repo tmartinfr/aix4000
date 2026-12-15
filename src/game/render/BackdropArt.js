@@ -36,7 +36,6 @@ export class BackdropArt extends SceneArt {
     if (seed % 2 === 0) {
       this.rect(sx - 5, 257, width + 10, 7, '#a54f49'); this.rect(sx, 264, width, 17, '#c66456');
       for (let i = 0; i < width; i += 24) this.rect(sx + i, 275, 12, 6, '#eed0a6');
-      this.text(sx + width / 2, 270, seed % 4 === 0 ? 'CAFÉ MIRABEAU' : 'BRASSERIE', 14, '#ffead0');
     }
   }
 
@@ -87,6 +86,47 @@ export class BackdropArt extends SceneArt {
       for (let i = 0; i < 3; i++) {
         this.rect(x + 20 + i * 36, 289, 22, 2, '#617b7d');
         this.rect(x + 27 + i * 36, 283, 9, 6, '#4c6d77');
+      }
+    } else if (shop.kind === 'apple') {
+      this.rect(x - 3, 248, width + 6, 29, '#d8dfe0');
+      this.rect(x + 3, 251, width - 6, 3, '#ffffff');
+      this.text(center, 263, shop.name, 14, '#343f46');
+      this.rect(x + 7, 280, width - 14, 19, '#9bb3b9');
+      this.rect(center - 18, 281, 36, 18, '#e5ece8');
+      this.rect(center - 8, 285, 16, 11, '#657d86');
+      this.rect(center - 10, 296, 20, 2, '#e5ece8');
+    } else if (shop.kind === 'piadina') {
+      this.rect(x - 3, 247, width + 6, 29, '#aa503b');
+      this.rect(x + 3, 250, width - 6, 3, '#e9b679');
+      this.text(center, 262, shop.name, 18, '#fff1cb');
+      this.rect(x - 3, 276, width + 6, 8, '#d1784b');
+      for (let i = 0; i < width; i += 24) this.rect(x + i, 277, 11, 6, '#f2d5a4');
+      this.ellipse(center, 291, 17, 7, '#efd39a');
+      this.ellipse(center, 291, 11, 3, '#8eac73');
+    } else if (shop.kind === 'coffee') {
+      this.rect(x - 3, 248, width + 6, 29, '#4b352d');
+      this.rect(x + 3, 251, width - 6, 3, '#ae845e');
+      this.text(center, 263, shop.name, 17, '#f3ddb9');
+      this.rect(x + 6, 280, width - 12, 19, '#765a47');
+      this.rect(center - 12, 284, 21, 11, '#ead8bc');
+      this.rect(center + 9, 286, 6, 6, '#ead8bc');
+      this.rect(center - 16, 296, 34, 2, '#dfc7a6');
+      for (const offset of [-6, 0, 6]) this.line(center + offset, 281, center + offset + 2, 276, 2, '#e8d1b3');
+    } else if (shop.kind === 'climbing') {
+      this.rect(x - 3, 248, width + 6, 29, '#394b5a');
+      this.rect(x + 3, 251, width - 6, 3, '#edb354');
+      this.text(center, 263, shop.name, 15, '#f6e5c4');
+      this.rect(x + 7, 280, width - 14, 19, '#6d8390');
+      for (let i = 0; i < 7; i++) this.ellipse(x + 16 + i * 18, 285 + (i % 3) * 5, 4, 3, i % 2 ? '#f0b955' : '#d27d67');
+    } else if (shop.kind === 'restaurant') {
+      this.rect(x - 4, 246, width + 8, 30, '#6e343a');
+      this.rect(x + 4, 249, width - 8, 3, '#e6bf8c');
+      this.text(center, 262, shop.name, 22, '#f8e9c9');
+      this.rect(x - 4, 276, width + 8, 9, '#963f44');
+      for (let i = 0; i < width; i += 26) this.rect(x + i, 278, 13, 6, '#f1d7ae');
+      for (const offset of [-width / 4, width / 4]) {
+        this.rect(center + offset - 15, 285, 30, 15, '#493b39');
+        this.rect(center + offset - 12, 287, 24, 9, '#b48f68');
       }
     }
   }
@@ -197,7 +237,11 @@ export class BackdropArt extends SceneArt {
     const sky = ['#83bfd0', '#8fc5ce', '#a8d0ca', '#c4d6c5', '#e3d4b8', '#f4cba3'];
     for (let i = 0; i < sky.length; i++) this.rect(0, i * 52, WIDTH, 52, sky[i]);
     this.ellipse(780 - this.cameraX * .04, 70, 42, 42, '#ffe5ae');
-    for (let i = 0; i < Math.ceil((WORLD + 50) / 139); i++) this.facade(i * 139 - 50, 137 + (i % 3) * 13, 171 + (i * 31) % 35, i);
+    for (let i = 0; i < Math.ceil((WORLD + 50) / 139); i++) {
+      const span = shops.find(shop => shop.facade === i)?.span ?? 1;
+      this.facade(i * 139 - 50, span > 1 ? span * 139 - 2 : 137 + (i % 3) * 13, 171 + (i * 31) % 35, i);
+      i += span - 1;
+    }
     for (let x = 390; x < WORLD + 250; x += 620) this.terrace(x);
     for (let x = 150; x < WORLD + 180; x += 245) this.planeTree(x, Math.floor(x / 245));
     this.fountain(910, 'moss'); this.fountain(1820, 'stone');
@@ -229,8 +273,8 @@ export class BackdropArt extends SceneArt {
     }
     const plaque = 1580 - this.cameraX * .48;
     if (plaque > -210 && plaque < WIDTH) {
-      this.rect(plaque, 229, 178, 34, '#efe5ca'); this.rect(plaque + 3, 232, 172, 28, '#365a68');
-      this.text(plaque + 89, 246, 'COURS MIRABEAU', 16, '#f9ebcf');
+      this.rect(plaque, 207, 178, 34, '#efe5ca'); this.rect(plaque + 3, 210, 172, 28, '#365a68');
+      this.text(plaque + 89, 224, 'COURS MIRABEAU', 16, '#f9ebcf');
     }
   }
 

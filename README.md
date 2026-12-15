@@ -2,7 +2,7 @@
 
 A small browser beat ’em up set on a stylized Cours Mirabeau. The level starts at the Fontaine de la Rotonde and continues beyond the statue of Roi René after three waves. The game uses Phaser 4 and Vite. Its art is drawn in code.
 
-Along the way are stylized storefronts for Monoprix, Sully, Armurerie, the fire-damaged Les Deux Garçons, and Yelloworking.
+Along the way are unique stylized storefronts for Apple Store, Monoprix, Piadina, Sully, Brulerie, Armurerie, the fire-damaged Les Deux Garçons, Bloc Session, Yelloworking, and the larger Cintra restaurant.
 
 ## Play locally
 

@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCalissons, createPlayer, createWaveEnemies, collectCalisson, enemyTypes, FINISH_X, ROI_RENE_X, WIDTH, WORLD, punchDamage, reachedFinish, waves } from '../src/game/model.js';
+import { createCalissons, createPlayer, createWaveEnemies, collectCalisson, enemyTypes, FINISH_X, ROI_RENE_X, WIDTH, WORLD, punchDamage, reachedFinish, shops, waves } from '../src/game/model.js';
+
+test('named shops occupy unique storefronts, with a double-width Cintra', () => {
+  assert.equal(shops.length, 10);
+  assert.equal(new Set(shops.map(shop => shop.name)).size, shops.length);
+  const occupied = shops.flatMap(shop => Array.from({ length: shop.span ?? 1 }, (_, offset) => shop.facade + offset));
+  assert.equal(new Set(occupied).size, occupied.length);
+  assert.equal(shops.find(shop => shop.name === 'CINTRA').span, 2);
+});
 
 test('one Calisson behind the final wave heals and powers the player', () => {
   const [calisson, ...others] = createCalissons();

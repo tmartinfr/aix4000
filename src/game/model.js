@@ -19,11 +19,16 @@ export const enemyTypes = {
 };
 
 export const shops = [
+  { facade: 2, name: 'APPLE STORE', kind: 'apple' },
   { facade: 3, name: 'MONOPRIX', kind: 'grocery' },
+  { facade: 5, name: 'PIADINA', kind: 'piadina' },
   { facade: 6, name: 'SULLY', kind: 'pub' },
+  { facade: 8, name: 'BRULERIE', kind: 'coffee' },
   { facade: 9, name: 'ARMURERIE', kind: 'armory' },
   { facade: 12, name: 'LES DEUX GARÇONS', kind: 'burnt' },
+  { facade: 14, name: 'BLOC SESSION', kind: 'climbing' },
   { facade: 16, name: 'YELLOWORKING', kind: 'coworking' },
+  { facade: 19, name: 'CINTRA', kind: 'restaurant', span: 2 },
 ];
 
 export const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
