@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCalissons, createPlayer, createWaveEnemies, collectCalisson, enemyTypes, FINISH_X, ROI_RENE_X, WIDTH, WORLD, punchDamage, reachedFinish, shops, waves } from '../src/game/model.js';
+import { BEER_SLOW_FRAMES, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, enemyTypes, FINISH_X, ROI_RENE_X, WIDTH, WORLD, playerMoveSpeed, punchDamage, reachedFinish, shops, waves } from '../src/game/model.js';
 
 test('named shops occupy unique storefronts, with a double-width Cintra', () => {
   assert.equal(shops.length, 10);
@@ -22,6 +22,32 @@ test('one Calisson behind the final wave heals and powers the player', () => {
   assert.equal(player.powerTime, 600);
   assert.equal(calisson.active, false);
   assert.equal(collectCalisson(player, calisson), false);
+});
+
+test('beer pickups slow movement, then normal speed returns', () => {
+  const beers = createBeers();
+  assert.equal(beers.length, 2);
+  assert.ok(beers[0].x < beers[1].x);
+  const player = createPlayer();
+  const normalSpeed = playerMoveSpeed(player);
+  assert.equal(collectBeer(player, beers[0]), true);
+  assert.equal(beers[0].active, false);
+  assert.equal(collectBeer(player, beers[0]), false);
+  assert.equal(player.slowTime, BEER_SLOW_FRAMES);
+  assert.ok(playerMoveSpeed(player) < normalSpeed);
+  player.attack = 15;
+  assert.ok(playerMoveSpeed(player) < 2.1);
+  player.attack = 0;
+  player.slowTime = 0;
+  assert.equal(playerMoveSpeed(player), normalSpeed);
+});
+
+test('beer slowdown and Calisson punch power can coexist', () => {
+  const player = createPlayer();
+  collectBeer(player, createBeers()[0]);
+  collectCalisson(player, createCalissons()[0]);
+  assert.ok(playerMoveSpeed(player) < playerMoveSpeed(createPlayer()));
+  assert.equal(punchDamage(1, player.powerTime > 0), 2);
 });
 
 test('Calisson power adds one damage to regular and finishing punches', () => {

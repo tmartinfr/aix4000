@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { WIDTH, HEIGHT, WORLD, FINISH_X, waves, enemyTypes, clamp, rand, createPlayer, createCalissons, createWaveEnemies, collectCalisson, punchDamage, reachedFinish } from './model.js';
+import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, waves, enemyTypes, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, playerMoveSpeed, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
 import { MidiMusic } from './audio/MidiMusic.js';
 import { BackdropArt } from './render/BackdropArt.js';
@@ -73,6 +73,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.player = createPlayer();
     this.enemies = []; this.particles = []; this.popups = [];
     this.calissons = createCalissons();
+    this.beers = createBeers();
     this.cameraX = 0; this.score = 0; this.wave = 0; this.waveActive = false;
     this.flash = 0; this.shake = 0; this.tick = 0; this.victoryTime = 0; this.announcement = ''; this.announceTime = 0;
     this.mode = 'playing';
@@ -147,12 +148,13 @@ export default class BrawlScene extends Phaser.Scene {
     p.inv = Math.max(0, p.inv - dt); p.cool = Math.max(0, p.cool - dt);
     p.attack = Math.max(0, p.attack - dt); p.comboTime = Math.max(0, p.comboTime - dt);
     p.powerTime = Math.max(0, p.powerTime - dt);
+    p.slowTime = Math.max(0, p.slowTime - dt);
     if (!p.comboTime) p.combo = 0;
     this.announceTime = Math.max(0, this.announceTime - dt);
     this.flash = Math.max(0, this.flash - dt); this.shake = Math.max(0, this.shake - dt);
     let { x: dx, y: dy } = this.controls.direction();
     if (dx && dy) { dx *= .707; dy *= .707; }
-    const speed = p.attack > 0 ? 2.1 : 3.3;
+    const speed = playerMoveSpeed(p);
     p.x = clamp(p.x + dx * speed * dt, 42, WORLD - 42);
     p.y = clamp(p.y + dy * speed * .67 * dt, 325, 455);
     if (dx) p.face = Math.sign(dx);
@@ -168,6 +170,14 @@ export default class BrawlScene extends Phaser.Scene {
       this.burst(calisson.x, calisson.y - 20, '#fff0bd', 18);
       this.popup(calisson.x, calisson.y - 70, 'CALISSON POWER!', '#fff0bd');
       this.soundEffect(540, .24, 'triangle', .06);
+    }
+    for (const beer of this.beers) {
+      if (!beer.active || Math.abs(p.x - beer.x) > 27 || Math.abs(p.y - beer.y) > 27 || p.z > 35) continue;
+      collectBeer(p, beer);
+      this.score += 25;
+      this.burst(beer.x, beer.y - 20, '#f4c368', 12);
+      this.popup(beer.x, beer.y - 70, 'BEER: SLOWER!', '#f4c368');
+      this.soundEffect(260, .2, 'triangle', .05);
     }
     if (this.wave < waves.length && !this.waveActive && p.x >= waves[this.wave].x) this.spawnWave();
     for (const enemy of this.enemies) {
@@ -267,6 +277,12 @@ export default class BrawlScene extends Phaser.Scene {
       this.text(28, 82, `CALISSON POWER  ${Math.ceil(p.powerTime / 60)}s`, 15, '#fff0bd', 'left');
       this.rect(18, 97, 208 * p.powerTime / 600, 3, '#ffcf54');
     }
+    if (p.slowTime > 0) {
+      const y = p.powerTime > 0 ? 104 : 68;
+      this.rect(18, y, 208, 30, '#392c28dd');
+      this.text(28, y + 14, `BEER SLOWDOWN  ${Math.ceil(p.slowTime / 60)}s`, 15, '#f4c368', 'left');
+      this.rect(18, y + 29, 208 * p.slowTime / BEER_SLOW_FRAMES, 3, '#d58a48');
+    }
     if (this.wave <= waves.length) {
       this.text(WIDTH / 2, 22, this.wave === waves.length ? 'PASS ROI RENÉ' : `WAVE ${this.wave + 1} / 3`, 15, '#e4e6df');
       this.rect(WIDTH / 2 - 78, 39, 156, 5, '#2c3b50');
@@ -318,6 +334,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.backdropArt.streetCellist();
     for (const person of this.pedestrians) this.backdropArt.pedestrian(person);
     if (this.mode !== 'title') for (const item of this.calissons) this.actorArt.calisson(item);
+    if (this.mode !== 'title') for (const item of this.beers) this.actorArt.beer(item);
     if (this.wave === waves.length && this.mode === 'playing') {
       const markerX = FINISH_X - this.cameraX;
       if (markerX > 0 && markerX < WIDTH) this.text(markerX, 139 + Math.sin(this.tick * .12) * 5, '▼', 25, '#ffcf54');

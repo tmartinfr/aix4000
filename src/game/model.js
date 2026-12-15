@@ -4,6 +4,7 @@ export const WORLD = 3060;
 export const ROTONDE_X = 115;
 export const ROI_RENE_X = 2445;
 export const FINISH_X = 2820;
+export const BEER_SLOW_FRAMES = 480;
 
 export const waves = [
   { x: 530, foes: [['grunt', 376], ['grunt', 422], ['fast', 345]] },
@@ -35,11 +36,15 @@ export const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 export const rand = (low, high) => low + Math.random() * (high - low);
 
 export function createPlayer() {
-  return { x: 170, y: 403, z: 0, vz: 0, hp: 100, max: 100, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, inv: 0, step: 0 };
+  return { x: 170, y: 403, z: 0, vz: 0, hp: 100, max: 100, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, inv: 0, step: 0 };
 }
 
 export function createCalissons() {
   return [{ x: 2740, y: 403, active: true }];
+}
+
+export function createBeers() {
+  return [{ x: 900, y: 448, active: true }, { x: 2160, y: 350, active: true }];
 }
 
 export function createWaveEnemies(waveIndex, cameraX) {
@@ -56,6 +61,17 @@ export function collectCalisson(player, item) {
   player.hp = Math.min(player.max, player.hp + 25);
   player.powerTime = 600;
   return true;
+}
+
+export function collectBeer(player, item) {
+  if (!item.active) return false;
+  item.active = false;
+  player.slowTime = BEER_SLOW_FRAMES;
+  return true;
+}
+
+export function playerMoveSpeed(player) {
+  return (player.attack > 0 ? 2.1 : 3.3) * (player.slowTime > 0 ? .55 : 1);
 }
 
 export function punchDamage(combo, powered) {

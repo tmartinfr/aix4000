@@ -2,6 +2,24 @@ import { WIDTH } from '../model.js';
 import { SceneArt } from './SceneArt.js';
 
 export class ActorArt extends SceneArt {
+  beer(item) {
+    if (!item.active) return;
+    const x = item.x - this.cameraX;
+    if (x < -40 || x > WIDTH + 40) return;
+    const y = item.y - 20 + Math.sin(this.tick * .09 + item.x) * 3;
+    this.ellipse(x, item.y + 3, 21, 5, '#514f4566');
+    this.ellipse(x, y, 27, 24, '#f4c36833');
+    this.rect(x + 10, y - 10, 13, 19, '#f2e5ce');
+    this.rect(x + 14, y - 6, 6, 11, '#9a7655');
+    this.rect(x - 14, y - 12, 28, 29, '#eadbc1');
+    this.rect(x - 11, y - 9, 22, 23, '#cb8236');
+    this.rect(x - 8, y - 7, 5, 18, '#eab760');
+    this.rect(x + 5, y - 7, 3, 18, '#a35f29');
+    this.rect(x - 16, y - 15, 32, 7, '#fff3d4');
+    for (const offset of [-10, -2, 7]) this.ellipse(x + offset, y - 16, 5, 5, '#fff8e9');
+    this.rect(x - 16, y + 16, 32, 3, '#d6c6ad');
+  }
+
   calisson(item) {
     if (!item.active) return;
     const x = item.x - this.cameraX;
