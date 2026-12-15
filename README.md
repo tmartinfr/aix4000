@@ -1,6 +1,6 @@
 # Aix 4000
 
-A small browser beat ’em up set on a stylized Cours Mirabeau. The game uses Phaser 4 and Vite. Its art is drawn in code, so there are no asset files to download.
+A small browser beat ’em up set on a stylized Cours Mirabeau. The level starts at the Fontaine de la Rotonde and finishes at the statue of Roi René after three waves. The game uses Phaser 4 and Vite. Its art is drawn in code, so there are no asset files to download.
 
 ## Play locally
 

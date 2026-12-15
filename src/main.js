@@ -3,6 +3,9 @@ import Phaser from 'phaser';
 const WIDTH = 960;
 const HEIGHT = 540;
 const WORLD = 2520;
+const ROTONDE_X = 115;
+const ROI_RENE_X = 2445;
+const FINISH_X = 2425;
 const held = new Set();
 const keyMap = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -36,6 +39,16 @@ class BrawlScene extends Phaser.Scene {
     this.enemies = [];
     this.particles = [];
     this.popups = [];
+    const coats = ['#b65f56', '#587b8f', '#d2a35e', '#687b5f', '#93688b', '#d08162'];
+    const skinTones = ['#d7a47d', '#a9795c', '#ecc39a', '#8e654e'];
+    const startingX = [90, 245, 410, 595, 785, 965, 1140, 1305, 1470, 1640, 1815, 1980, 2155, 2320, 2490];
+    this.pedestrians = startingX.map((x, i) => ({
+      x, y: 322 + (i % 3) * 7,
+      speed: (i % 4 < 2 ? 1 : -1) * (.4 + (i % 3) * .17),
+      coat: coats[i % coats.length], skin: skinTones[i % skinTones.length],
+      hair: i % 3 === 0 ? '#3d333b' : '#655244', phase: i * 1.7,
+      bag: i % 4 === 0,
+    }));
     this.cameraX = 0;
     this.score = 0;
     this.wave = 0;
@@ -43,6 +56,7 @@ class BrawlScene extends Phaser.Scene {
     this.flash = 0;
     this.shake = 0;
     this.tick = 0;
+    this.victoryTime = 0;
     this.announcement = '';
     this.announceTime = 0;
 
@@ -104,7 +118,7 @@ class BrawlScene extends Phaser.Scene {
     this.player = { x: 170, y: 403, z: 0, vz: 0, hp: 100, max: 100, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, inv: 0, step: 0 };
     this.enemies = []; this.particles = []; this.popups = [];
     this.cameraX = 0; this.score = 0; this.wave = 0; this.waveActive = false;
-    this.flash = 0; this.shake = 0; this.tick = 0; this.announcement = ''; this.announceTime = 0;
+    this.flash = 0; this.shake = 0; this.tick = 0; this.victoryTime = 0; this.announcement = ''; this.announceTime = 0;
     this.mode = 'playing';
   }
 
@@ -164,6 +178,12 @@ class BrawlScene extends Phaser.Scene {
   update(_time, delta) {
     const dt = Math.min(2, delta / 16.667);
     this.tick += dt;
+    if (this.mode === 'win') this.victoryTime += dt;
+    for (const person of this.pedestrians) {
+      person.x += person.speed * dt;
+      if (person.x > WORLD + 100) person.x = -100;
+      if (person.x < -100) person.x = WORLD + 100;
+    }
     if (this.mode === 'playing') this.updateGame(dt);
     this.renderGame();
   }
@@ -216,8 +236,11 @@ class BrawlScene extends Phaser.Scene {
     this.enemies = this.enemies.filter(enemy => !enemy.dead);
     if (this.waveActive && this.enemies.length === 0) {
       this.waveActive = false; this.wave++;
-      if (this.wave === waves.length) { this.mode = 'win'; this.score += 500; this.soundEffect(480, .45, 'triangle', .08); }
+      if (this.wave === waves.length) { this.announcement = 'REACH ROI RENÉ'; this.announceTime = 110; this.score += 150; }
       else { this.announcement = 'COURS CLEAR'; this.announceTime = 75; this.score += 150; }
+    }
+    if (this.wave === waves.length && p.x >= FINISH_X && this.mode === 'playing') {
+      this.mode = 'win'; this.victoryTime = 0; this.score += 500; this.soundEffect(480, .45, 'triangle', .08);
     }
     const target = clamp(p.x - 330, 0, WORLD - WIDTH);
     this.cameraX += (target - this.cameraX) * Math.min(1, .12 * dt);
@@ -327,6 +350,59 @@ class BrawlScene extends Phaser.Scene {
     for (let i = 0; i < 5; i++) this.rect(sx - 42 + i * 19, 299 + i % 2, 8, 2, '#d9ece1');
   }
 
+  rotonde() {
+    const x = ROTONDE_X - this.cameraX;
+    if (x < -120 || x > WIDTH + 120) return;
+    // Broad lower basin, two tiers, water jets and three crowning figures.
+    this.ellipse(x, 309, 104, 20, '#7b8c89');
+    this.ellipse(x, 303, 98, 16, '#e3d2ac');
+    this.ellipse(x, 299, 87, 11, '#75a9aa');
+    this.rect(x - 70, 289, 140, 11, '#c6b294');
+    this.rect(x - 62, 281, 124, 9, '#e6d3ac');
+    for (const side of [-1, 1]) {
+      this.ellipse(x + side * 57, 284, 12, 8, '#907e68');
+      this.rect(x + side * 54 - 4, 278, 9, 6, '#c1aa89');
+      this.line(x + side * 46, 262, x + side * 64, 283, 3, '#b9e4dc');
+      this.line(x + side * 34, 247, x + side * 48, 277, 3, '#b9e4dc');
+    }
+    this.rect(x - 31, 264, 62, 15, '#cfbb99');
+    this.ellipse(x, 262, 38, 6, '#e8d8b7');
+    this.rect(x - 20, 239, 40, 23, '#bfa986');
+    this.rect(x - 27, 235, 54, 7, '#ead9b5');
+    this.rect(x - 13, 208, 26, 28, '#c8b494');
+    this.rect(x - 20, 201, 40, 8, '#eadbbd');
+    for (const offset of [-16, 0, 16]) {
+      this.rect(x + offset - 5, 184, 10, 17, '#ede0c3');
+      this.ellipse(x + offset, 178, 6, 6, '#f2e7ce');
+    }
+    this.text(x, 166, 'LA ROTONDE', 15, '#304f5c');
+  }
+
+  roiRene() {
+    const x = ROI_RENE_X - this.cameraX;
+    if (x < -105 || x > WIDTH + 105) return;
+    this.ellipse(x, 309, 75, 15, '#758f8d');
+    this.ellipse(x, 304, 70, 11, '#ddcba5');
+    this.ellipse(x, 300, 58, 7, '#7fb7b3');
+    this.rect(x - 43, 281, 86, 20, '#c5b18f');
+    this.rect(x - 37, 277, 74, 7, '#ead9b8');
+    this.rect(x - 25, 253, 50, 25, '#bba582');
+    this.rect(x - 29, 249, 58, 6, '#e5d4b1');
+    // The king's robe, crown, sceptre and small bunch of grapes.
+    this.rect(x - 16, 210, 32, 39, '#d7c6a4');
+    this.rect(x - 20, 237, 40, 13, '#d7c6a4');
+    this.rect(x - 10, 191, 20, 19, '#eadbbb');
+    this.rect(x - 13, 186, 26, 6, '#cbb98d');
+    for (const spike of [-10, 0, 10]) this.rect(x + spike - 2, 181, 4, 7, '#d7c696');
+    this.rect(x - 24, 210, 8, 24, '#d4c09c');
+    this.rect(x + 16, 210, 8, 21, '#d4c09c');
+    this.line(x - 25, 196, x - 25, 251, 3, '#876f52');
+    this.ellipse(x + 23, 229, 6, 5, '#8e9b65');
+    this.rect(x - 21, 244, 13, 5, '#9d8a6c');
+    this.rect(x - 19, 239, 12, 5, '#c5ae89');
+    this.text(x, 165, 'ROI RENÉ', 15, '#304f5c');
+  }
+
   terrace(x) {
     const sx = x - this.cameraX * .61;
     if (sx < -160 || sx > WIDTH + 160) return;
@@ -346,7 +422,8 @@ class BrawlScene extends Phaser.Scene {
     for (let i = 0; i < 20; i++) this.facade(i * 139 - 50, 137 + (i % 3) * 13, 171 + (i * 31) % 35, i);
     for (let x = 390; x < WORLD + 250; x += 620) this.terrace(x);
     for (let x = 150; x < WORLD + 180; x += 245) this.planeTree(x, Math.floor(x / 245));
-    this.fountain(910, 'moss'); this.fountain(1820, 'stone'); this.fountain(2380, 'moss');
+    this.fountain(910, 'moss'); this.fountain(1820, 'stone');
+    this.rotonde(); this.roiRene();
     this.rect(0, 310, WIDTH, 230, '#b9aa8f'); this.rect(0, 310, WIDTH, 7, '#e4d2ad');
     this.rect(0, 317, WIDTH, 6, '#8d8776'); this.rect(0, 323, WIDTH, 217, '#b5a990');
     for (let row = 0; row < 7; row++) {
@@ -376,6 +453,31 @@ class BrawlScene extends Phaser.Scene {
     if (plaque > -210 && plaque < WIDTH) {
       this.rect(plaque, 229, 178, 34, '#efe5ca'); this.rect(plaque + 3, 232, 172, 28, '#365a68');
       this.text(plaque + 89, 246, 'COURS MIRABEAU', 16, '#f9ebcf');
+    }
+  }
+
+  pedestrian(person) {
+    const x = person.x - this.cameraX * .73, y = person.y;
+    if (x < -25 || x > WIDTH + 25) return;
+    const stride = Math.sin(this.tick * .15 * Math.abs(person.speed) + person.phase) * 4;
+    const bob = Math.abs(stride) * .2;
+    const face = Math.sign(person.speed);
+    this.ellipse(x, y + 2, 12, 3, '#4e594d66');
+    this.rect(x - 7 + stride, y - 15, 5, 14, '#4b4d57');
+    this.rect(x + 2 - stride, y - 15, 5, 14, '#4b4d57');
+    this.rect(x - 8 + stride, y - 2, 7, 3, '#3a3740');
+    this.rect(x + 1 - stride, y - 2, 7, 3, '#3a3740');
+    this.rect(x - 9, y - 35 - bob, 18, 21, person.coat);
+    this.rect(x - 11, y - 32 - bob, 4, 17, person.coat);
+    this.rect(x + 7, y - 32 - bob, 4, 17, person.coat);
+    this.rect(x - 10, y - 18 - bob, 4, 5, person.skin);
+    this.rect(x + 7, y - 18 - bob, 4, 5, person.skin);
+    this.rect(x - 7, y - 49 - bob, 14, 15, person.skin);
+    this.rect(x - 8, y - 50 - bob, 16, 5, person.hair);
+    this.rect(x + face * 4, y - 42 - bob, 2, 2, '#3a3434');
+    if (person.bag) {
+      this.rect(x - face * 15, y - 25 - bob, 8, 10, '#7b564a');
+      this.rect(x - face * 13, y - 32 - bob, 3, 8, '#5e463e');
     }
   }
 
@@ -429,11 +531,12 @@ class BrawlScene extends Phaser.Scene {
     this.text(239, 42, `${Math.ceil(p.hp)} / 100`, 12, '#c9d5e0', 'left');
     this.text(WIDTH - 24, 17, 'SCORE', 17, '#ffcf54', 'right');
     this.text(WIDTH - 24, 43, String(this.score).padStart(6, '0'), 25, '#f6f2e7', 'right');
-    if (this.wave < waves.length) {
-      this.text(WIDTH / 2, 22, `WAVE ${this.wave + 1} / 3`, 15, '#e4e6df');
+    if (this.wave <= waves.length) {
+      this.text(WIDTH / 2, 22, this.wave === waves.length ? 'REACH ROI RENÉ' : `WAVE ${this.wave + 1} / 3`, 15, '#e4e6df');
       this.rect(WIDTH / 2 - 78, 39, 156, 5, '#2c3b50');
       const previous = this.wave ? waves[this.wave - 1].x : 0;
-      this.rect(WIDTH / 2 - 78, 39, 156 * clamp((p.x - previous) / (waves[this.wave].x - previous), 0, 1), 5, '#ffcf54');
+      const destination = this.wave === waves.length ? FINISH_X : waves[this.wave].x;
+      this.rect(WIDTH / 2 - 78, 39, 156 * clamp((p.x - previous) / (destination - previous), 0, 1), 5, '#ffcf54');
     }
     if (this.announceTime > 0) {
       const alpha = clamp(Math.min(1, this.announceTime / 15, (110 - this.announceTime) / 14), 0, 1);
@@ -443,6 +546,47 @@ class BrawlScene extends Phaser.Scene {
       this.textPool[this.textCount - 1].setAlpha(alpha);
     }
     if (this.enemies.length > 0) this.text(WIDTH / 2, 83, `ENEMIES LEFT  ${this.enemies.length}`, 17, '#f5c27d');
+  }
+
+  sophieClapping() {
+    const x = 728 + Math.max(0, 30 - this.victoryTime) * 8;
+    const y = 390;
+    const skin = '#dfb08e';
+    const suit = '#324b69';
+    const clap = (1 - Math.cos(this.victoryTime * .42)) / 2;
+    const handGap = 25 - clap * 20;
+    this.ellipse(x, y + 3, 30, 7, '#0b1528aa');
+    this.rect(x - 16, y - 28, 12, 27, '#27354e');
+    this.rect(x + 4, y - 28, 12, 27, '#27354e');
+    this.rect(x - 18, y - 4, 16, 5, '#141e31');
+    this.rect(x + 3, y - 4, 16, 5, '#141e31');
+    this.rect(x - 24, y - 77, 48, 51, suit);
+    this.rect(x - 17, y - 74, 34, 47, '#435d7c');
+    this.line(x - 10, y - 70, x + 12, y - 29, 6, '#2b569a');
+    this.line(x - 7, y - 70, x + 15, y - 29, 5, '#f2eee3');
+    this.line(x - 4, y - 70, x + 18, y - 29, 4, '#d75d5b');
+    this.rect(x - 20, y - 111, 40, 35, '#4d3940');
+    this.rect(x - 14, y - 106, 28, 29, skin);
+    this.rect(x - 18, y - 111, 36, 10, '#4d3940');
+    this.rect(x - 20, y - 100, 7, 26, '#4d3940');
+    this.rect(x + 13, y - 100, 7, 26, '#4d3940');
+    this.rect(x - 7, y - 91, 3, 3, '#4a3940');
+    this.rect(x + 5, y - 91, 3, 3, '#4a3940');
+    this.rect(x - 3, y - 82, 7, 2, '#a35f63');
+    for (const side of [-1, 1]) {
+      this.line(x + side * 22, y - 67, x + side * 27, y - 52, 10, suit);
+      this.line(x + side * 27, y - 52, x + side * handGap, y - 59, 9, suit);
+      this.ellipse(x + side * handGap, y - 59, 6, 6, skin);
+    }
+    if (clap > .86) {
+      this.line(x, y - 74, x, y - 84, 3, '#ffcf54');
+      this.line(x - 8, y - 71, x - 13, y - 77, 3, '#ffcf54');
+      this.line(x + 8, y - 71, x + 13, y - 77, 3, '#ffcf54');
+    }
+    this.text(x, 268, 'BRAVO !', 18, '#ffcf54');
+    this.rect(x - 92, 394, 184, 37, '#203148');
+    this.text(x, 404, 'SOPHIE JOISSAINS', 14, '#f6f1e8');
+    this.text(x, 422, 'MAIRE D’AIX', 11, '#b9c9d8');
   }
 
   overlay(title, subtitle, button, dead = false) {
@@ -460,6 +604,7 @@ class BrawlScene extends Phaser.Scene {
       this.text(480, 278, 'MOVE  WASD / ARROWS     •     PUNCH  J / SPACE     •     JUMP  K', 15, '#a5b7ca');
       this.text(480, 309, 'Land three punches quickly for a heavy finishing hit.', 15, '#a5b7ca');
     } else this.text(480, 283, `FINAL SCORE  ${String(this.score).padStart(6, '0')}`, 19, '#b8c5d5');
+    if (this.mode === 'win') this.sophieClapping();
     this.rect(327, 345, 306, 55, dead ? '#d66568' : '#ffcf54');
     this.text(480, 372, button, 26, '#172033');
     this.text(480, 415, 'Press ENTER / J or tap to play', 12, '#8fa1ba');
@@ -475,10 +620,15 @@ class BrawlScene extends Phaser.Scene {
     const jitterY = this.shake > 0 ? rand(-this.shake / 2, this.shake / 2) : 0;
     this.graphics.setPosition(jitterX, jitterY);
     this.backdrop();
+    for (const person of this.pedestrians) this.pedestrian(person);
+    if (this.wave === waves.length && this.mode === 'playing') {
+      const markerX = ROI_RENE_X - this.cameraX;
+      if (markerX > 0 && markerX < WIDTH) this.text(markerX, 139 + Math.sin(this.tick * .12) * 5, '▼', 25, '#ffcf54');
+    }
     if (this.mode === 'title') {
       this.fighter({ x: 430 + this.cameraX, y: 447, z: 0, face: 1, step: this.tick * .12, attack: 0, inv: 0 }, true);
       this.fighter({ x: 580 + this.cameraX, y: 445, z: 0, face: -1, type: 'grunt', step: this.tick * .1, hp: 4, max: 4 });
-      this.overlay('AIX 4000', 'Three waves on the Cours Mirabeau. Take back Aix.', 'START FIGHTING');
+      this.overlay('AIX 4000', 'From La Rotonde to Roi René. Take back the Cours.', 'START FIGHTING');
     } else {
       for (const actor of [...this.enemies, this.player].sort((a, b) => a.y - b.y)) this.fighter(actor, actor === this.player);
       for (const particle of this.particles) this.rect(particle.x - this.cameraX, particle.y, particle.size, particle.size, particle.tint);
@@ -486,7 +636,7 @@ class BrawlScene extends Phaser.Scene {
       this.hud();
       if (this.flash > 0) this.rect(0, 0, WIDTH, HEIGHT, '#ffffff22');
       if (this.mode === 'gameover') this.overlay('GAME OVER', 'The Cours got the better of you.', 'TRY AGAIN', true);
-      if (this.mode === 'win') this.overlay('AIX IS YOURS', 'The Cours Mirabeau is yours again!', 'PLAY AGAIN');
+      if (this.mode === 'win') this.overlay('AIX IS YOURS', 'You made it from La Rotonde to Roi René!', 'PLAY AGAIN');
     }
     for (let i = this.textCount; i < this.textPool.length; i++) this.textPool[i].setVisible(false);
   }
