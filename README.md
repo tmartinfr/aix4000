@@ -9,6 +9,6 @@ npm install
 npm run dev
 ```
 
-Open the address printed by Vite. Use **WASD** or **arrow keys** to move, **J** or **Space** to punch, and **K** to jump. Three quick punches make a heavier finishing hit. Touch controls appear on smaller or touch screens.
+Open the address printed by Vite. Use **WASD** or **arrow keys** to move, **J** or **Space** to punch, and **K** to jump. Three quick punches make a heavier finishing hit. Pick up the single glowing Calisson before the final wave to restore 25 health and strengthen punches for 10 seconds. Watch for the elegant older ladies with handbag strikes in the later waves. Touch controls appear on smaller or touch screens.
 
 Run `npm run build` to create a production build in `dist/`.

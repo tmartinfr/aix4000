@@ -14,8 +14,8 @@ const keyMap = {
 };
 const waves = [
   { x: 530, foes: [['grunt', 610, 376], ['grunt', 760, 422], ['fast', 880, 345]] },
-  { x: 1240, foes: [['grunt', 1330, 365], ['fast', 1430, 427], ['fast', 1550, 360], ['grunt', 1660, 415]] },
-  { x: 1910, foes: [['grunt', 1990, 367], ['fast', 2110, 425], ['grunt', 2240, 348], ['boss', 2360, 405]] },
+  { x: 1240, foes: [['grunt', 1330, 365], ['fast', 1430, 427], ['fast', 1550, 360], ['lady', 1660, 415]] },
+  { x: 1910, foes: [['grunt', 1990, 367], ['fast', 2110, 425], ['lady', 2240, 348], ['boss', 2360, 405]] },
 ];
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const rand = (low, high) => low + Math.random() * (high - low);
@@ -115,8 +115,9 @@ class BrawlScene extends Phaser.Scene {
   }
 
   startGame() {
-    this.player = { x: 170, y: 403, z: 0, vz: 0, hp: 100, max: 100, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, inv: 0, step: 0 };
+    this.player = { x: 170, y: 403, z: 0, vz: 0, hp: 100, max: 100, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, inv: 0, step: 0 };
     this.enemies = []; this.particles = []; this.popups = [];
+    this.calissons = [{ x: 1740, y: 403, active: true }];
     this.cameraX = 0; this.score = 0; this.wave = 0; this.waveActive = false;
     this.flash = 0; this.shake = 0; this.tick = 0; this.victoryTime = 0; this.announcement = ''; this.announceTime = 0;
     this.mode = 'playing';
@@ -127,8 +128,8 @@ class BrawlScene extends Phaser.Scene {
     if (!data) return;
     this.waveActive = true;
     this.enemies = data.foes.map(([type, x, y], i) => {
-      const hp = type === 'boss' ? 12 : type === 'fast' ? 3 : 4;
-      return { type, x, y, z: 0, hp, max: hp, face: -1, hit: 0, stun: 0, cool: 35 + i * 15, step: rand(0, 6), dead: false };
+      const hp = type === 'boss' ? 12 : type === 'fast' || type === 'lady' ? 3 : 4;
+      return { type, x, y, z: 0, hp, max: hp, face: -1, hit: 0, stun: 0, strike: 0, cool: 35 + i * 15, step: rand(0, 6), dead: false };
     });
     this.announcement = this.wave === 2 ? 'FINAL WAVE' : `WAVE ${this.wave + 1}`;
     this.announceTime = 110;
@@ -155,7 +156,7 @@ class BrawlScene extends Phaser.Scene {
       if (enemy.dead) continue;
       const dx = enemy.x - player.x;
       if (dx * player.face <= 5 || dx * player.face >= (player.combo === 3 ? 105 : 82) || Math.abs(enemy.y - player.y) >= 42 || player.z >= 34) continue;
-      enemy.hp -= player.combo === 3 ? 2 : 1;
+      enemy.hp -= (player.combo === 3 ? 2 : 1) + Number(player.powerTime > 0);
       enemy.stun = player.combo === 3 ? 32 : 22;
       enemy.hit = 12;
       enemy.x += player.face * (player.combo === 3 ? 43 : 27);
@@ -192,6 +193,7 @@ class BrawlScene extends Phaser.Scene {
     const p = this.player;
     p.inv = Math.max(0, p.inv - dt); p.cool = Math.max(0, p.cool - dt);
     p.attack = Math.max(0, p.attack - dt); p.comboTime = Math.max(0, p.comboTime - dt);
+    p.powerTime = Math.max(0, p.powerTime - dt);
     if (!p.comboTime) p.combo = 0;
     this.announceTime = Math.max(0, this.announceTime - dt);
     this.flash = Math.max(0, this.flash - dt); this.shake = Math.max(0, this.shake - dt);
@@ -207,22 +209,34 @@ class BrawlScene extends Phaser.Scene {
       p.z += p.vz * dt; p.vz -= .62 * dt;
       if (p.z < 0) { p.z = 0; p.vz = 0; this.soundEffect(100, .07, 'triangle', .03); }
     }
+    for (const calisson of this.calissons) {
+      if (!calisson.active || Math.abs(p.x - calisson.x) > 27 || Math.abs(p.y - calisson.y) > 27 || p.z > 35) continue;
+      calisson.active = false;
+      p.hp = Math.min(p.max, p.hp + 25);
+      p.powerTime = 600;
+      this.score += 50;
+      this.burst(calisson.x, calisson.y - 20, '#fff0bd', 18);
+      this.popup(calisson.x, calisson.y - 70, 'CALISSON POWER!', '#fff0bd');
+      this.soundEffect(540, .24, 'triangle', .06);
+    }
     if (this.wave < waves.length && !this.waveActive && p.x >= waves[this.wave].x) this.spawnWave();
     for (const enemy of this.enemies) {
       if (enemy.dead) continue;
       enemy.hit = Math.max(0, enemy.hit - dt);
+      enemy.strike = Math.max(0, enemy.strike - dt);
       if (enemy.stun > 0) { enemy.stun -= dt; continue; }
       enemy.cool = Math.max(0, enemy.cool - dt);
       const ex = p.x - enemy.x, ey = p.y - enemy.y;
       const distance = Math.hypot(ex, ey * 1.6);
       if (distance > 55) {
-        const speed = enemy.type === 'fast' ? 2.15 : enemy.type === 'boss' ? 1.1 : 1.55;
+        const speed = enemy.type === 'fast' ? 2.15 : enemy.type === 'boss' ? 1.1 : enemy.type === 'lady' ? 1.3 : 1.55;
         enemy.x += Math.sign(ex) * speed * dt;
         enemy.y += Math.sign(ey) * speed * .55 * dt;
         enemy.step += dt * .17;
       } else if (enemy.cool <= 0 && p.inv <= 0 && p.z < 25) {
-        enemy.cool = enemy.type === 'fast' ? 65 : enemy.type === 'boss' ? 95 : 75;
-        p.hp -= enemy.type === 'boss' ? 19 : enemy.type === 'fast' ? 9 : 12;
+        enemy.cool = enemy.type === 'fast' ? 65 : enemy.type === 'boss' ? 95 : enemy.type === 'lady' ? 85 : 75;
+        enemy.strike = 14;
+        p.hp -= enemy.type === 'boss' ? 19 : enemy.type === 'fast' ? 9 : enemy.type === 'lady' ? 11 : 12;
         p.inv = 75;
         p.x = clamp(p.x + Math.sign(ex) * 16, 42, WORLD - 42);
         this.shake = 8; this.flash = 5;
@@ -263,6 +277,29 @@ class BrawlScene extends Phaser.Scene {
     const [value, alpha] = color(tint);
     this.graphics.fillStyle(value, alpha);
     this.graphics.fillEllipse(Math.round(x), Math.round(y), radiusX * 2, radiusY * 2);
+  }
+
+  diamond(x, y, radiusX, radiusY, tint) {
+    const [value, alpha] = color(tint);
+    this.graphics.fillStyle(value, alpha);
+    this.graphics.fillTriangle(x - radiusX, y, x, y - radiusY, x + radiusX, y);
+    this.graphics.fillTriangle(x - radiusX, y, x + radiusX, y, x, y + radiusY);
+  }
+
+  calisson(item) {
+    if (!item.active) return;
+    const x = item.x - this.cameraX;
+    if (x < -40 || x > WIDTH + 40) return;
+    const y = item.y - 18 + Math.sin(this.tick * .09 + item.x) * 4;
+    this.ellipse(x, item.y + 3, 25, 6, '#514f4566');
+    this.ellipse(x, y, 34, 20, '#fff3ba44');
+    this.diamond(x, y + 5, 25, 13, '#ae7345');
+    this.diamond(x, y + 2, 24, 12, '#e9b67d');
+    this.diamond(x, y - 2, 21, 10, '#fff9e9');
+    this.line(x - 9, y - 7, x + 7, y - 7, 2, '#ffffff');
+    const sparkle = Math.sin(this.tick * .13 + item.x) * 3;
+    this.rect(x - 30, y - 17 + sparkle, 4, 4, '#ffe4a0');
+    this.rect(x + 27, y - 21 - sparkle, 3, 3, '#ffffff');
   }
 
   line(x1, y1, x2, y2, width, tint) {
@@ -483,11 +520,51 @@ class BrawlScene extends Phaser.Scene {
 
   fighter(actor, hero = false) {
     const x = actor.x - this.cameraX, y = actor.y, z = actor.z || 0;
-    const boss = actor.type === 'boss', fast = actor.type === 'fast';
+    const boss = actor.type === 'boss', fast = actor.type === 'fast', lady = actor.type === 'lady';
     const face = actor.face || 1, step = Math.sin(actor.step || 0) * 3;
     this.ellipse(x, y + 3, boss ? 38 : 29, 8, '#10172499');
     if (hero && actor.inv > 0 && Math.floor(this.tick / 4) % 2 === 0) return;
+    if (hero && actor.powerTime > 0) this.ellipse(x, y - (actor.z || 0) - 53, 38, 63, '#ffe79a33');
     const part = (left, top, width, height, tint) => this.rect(x + (face === 1 ? left : -left - width), y - z + top, width, height, tint);
+    if (lady) {
+      const jacket = actor.hit > 0 ? '#fff6d8' : '#9a6e8d';
+      const skirt = actor.hit > 0 ? '#e1b45e' : '#543c5b';
+      const skinTone = '#d4a681';
+      const striking = actor.strike > 0;
+      part(-14 + step, -25, 10, 23, '#453a4d');
+      part(5 - step, -25, 10, 23, '#453a4d');
+      part(-17 + step, -5, 15, 5, '#251f30');
+      part(3 - step, -5, 15, 5, '#251f30');
+      part(-23, -52, 46, 31, skirt);
+      part(-26, -27, 52, 7, '#755473');
+      part(-21, -84, 42, 38, jacket);
+      part(-15, -79, 30, 30, '#b48ba6');
+      part(-29, -79, 10, 33, jacket);
+      part(-29, -49, 10, 10, skinTone);
+      part(19, -79, striking ? 34 : 10, 13, jacket);
+      part(striking ? 45 : 21, -66, 10, 19, skinTone);
+      part(-16, -113, 32, 34, '#b8b4b1');
+      part(-12, -108, 24, 28, skinTone);
+      part(-18, -113, 36, 10, '#c7c1bd');
+      part(-18, -103, 7, 28, '#b8b4b1');
+      part(11, -103, 7, 28, '#b8b4b1');
+      part(-21, -117, 42, 5, '#593e58');
+      part(-14, -123, 28, 8, '#744c67');
+      part(7, -128, 4, 9, '#e8c98c');
+      part(-9, -97, 8, 3, '#4d3e48');
+      part(3, -97, 8, 3, '#4d3e48');
+      part(-1, -96, 3, 2, '#4d3e48');
+      for (let i = 0; i < 5; i++) part(-9 + i * 4, -81 + (i % 2), 3, 3, '#f2e7d0');
+      const bagX = striking ? 43 : 24;
+      part(bagX + 3, -54, 15, 5, '#8e6176');
+      part(bagX, -49, 21, 20, '#693e59');
+      part(bagX + 4, -43, 13, 3, '#b68c9e');
+      if (actor.hp > 0 && actor.hp < actor.max) {
+        this.rect(x - 22, y - z - 140, 44, 5, '#162033');
+        this.rect(x - 22, y - z - 140, 44 * actor.hp / actor.max, 5, '#e5a2c6');
+      }
+      return;
+    }
     const skin = hero ? '#dfb28d' : boss ? '#b8856b' : fast ? '#d59b83' : '#c49880';
     let coat = hero ? '#5ad4df' : boss ? '#a5568b' : fast ? '#eea34d' : '#bb626e';
     let dark = hero ? '#207b93' : boss ? '#663c6b' : fast ? '#aa6436' : '#783d51';
@@ -516,6 +593,10 @@ class BrawlScene extends Phaser.Scene {
       part(46, -74, 32, 3, '#fff0af'); part(68, -85, 3, 22, '#fff0af');
       part(75, -77, 9, 8, '#ffcf54');
     }
+    if (hero && actor.powerTime > 0) {
+      part(-25, -81, 5, 30, '#ffdf83');
+      part(19, -81, 5, 30, '#ffdf83');
+    }
     if (!hero && actor.hp > 0 && actor.hp < actor.max) {
       this.rect(x - 22, y - z - 130, 44, 5, '#162033');
       this.rect(x - 22, y - z - 130, 44 * actor.hp / actor.max, 5, boss ? '#f2a0c9' : '#ffbb6c');
@@ -531,6 +612,11 @@ class BrawlScene extends Phaser.Scene {
     this.text(239, 42, `${Math.ceil(p.hp)} / 100`, 12, '#c9d5e0', 'left');
     this.text(WIDTH - 24, 17, 'SCORE', 17, '#ffcf54', 'right');
     this.text(WIDTH - 24, 43, String(this.score).padStart(6, '0'), 25, '#f6f2e7', 'right');
+    if (p.powerTime > 0) {
+      this.rect(18, 68, 208, 30, '#203148dd');
+      this.text(28, 82, `CALISSON POWER  ${Math.ceil(p.powerTime / 60)}s`, 15, '#fff0bd', 'left');
+      this.rect(18, 97, 208 * p.powerTime / 600, 3, '#ffcf54');
+    }
     if (this.wave <= waves.length) {
       this.text(WIDTH / 2, 22, this.wave === waves.length ? 'REACH ROI RENÉ' : `WAVE ${this.wave + 1} / 3`, 15, '#e4e6df');
       this.rect(WIDTH / 2 - 78, 39, 156, 5, '#2c3b50');
@@ -621,6 +707,7 @@ class BrawlScene extends Phaser.Scene {
     this.graphics.setPosition(jitterX, jitterY);
     this.backdrop();
     for (const person of this.pedestrians) this.pedestrian(person);
+    if (this.mode !== 'title') for (const item of this.calissons) this.calisson(item);
     if (this.wave === waves.length && this.mode === 'playing') {
       const markerX = ROI_RENE_X - this.cameraX;
       if (markerX > 0 && markerX < WIDTH) this.text(markerX, 139 + Math.sin(this.tick * .12) * 5, '▼', 25, '#ffcf54');
