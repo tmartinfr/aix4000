@@ -65,8 +65,8 @@ export default class BrawlScene extends Phaser.Scene {
 
   updateMusicButton() {
     const button = document.getElementById('music-toggle');
-    button.textContent = this.audio.enabled ? '♫ MUSIC ON' : '♫ MUSIC OFF';
-    button.setAttribute('aria-label', this.audio.enabled ? 'Mute background music' : 'Play background music');
+    button.textContent = this.audio.enabled ? '♫ MUSIQUE ACTIVE' : '♫ MUSIQUE COUPÉE';
+    button.setAttribute('aria-label', this.audio.enabled ? 'Couper la musique' : 'Activer la musique');
     button.setAttribute('aria-pressed', String(this.audio.enabled));
   }
 
@@ -86,7 +86,7 @@ export default class BrawlScene extends Phaser.Scene {
     if (!data) return;
     this.waveActive = true;
     this.enemies = createWaveEnemies(this.wave, this.cameraX);
-    this.announcement = this.wave === 2 ? 'FINAL WAVE' : `WAVE ${this.wave + 1}`;
+    this.announcement = this.wave === 2 ? 'VAGUE FINALE' : `VAGUE ${this.wave + 1}`;
     this.announceTime = 110;
     this.soundEffect(300, .25, 'sawtooth', .045);
   }
@@ -102,7 +102,7 @@ export default class BrawlScene extends Phaser.Scene {
     enemy.hp -= damage;
     if (!alreadyEnraged && isEnraged(enemy)) {
       enemy.cool = Math.min(enemy.cool, 20);
-      this.popup(enemy.x, enemy.y - 126, 'ENRAGED!', '#ff746e');
+      this.popup(enemy.x, enemy.y - 126, 'ENRAGÉ !', '#ff746e');
     }
     enemy.stun = stun;
     enemy.hit = 12;
@@ -141,7 +141,7 @@ export default class BrawlScene extends Phaser.Scene {
       if (enemy.dead) continue;
       const dx = enemy.x - player.x;
       if (dx * player.face <= 5 || dx * player.face >= (player.combo === 3 ? 105 : 82) || Math.abs(enemy.y - player.y) >= 42 || player.z >= 34) continue;
-      this.hitEnemy(enemy, punchDamage(player.combo, player.powerTime > 0), player.face * (player.combo === 3 ? 43 : 27), player.combo === 3 ? ENEMY_FINISHER_STUN : ENEMY_HIT_STUN, player.combo === 3 ? '#ffcf54' : '#f4fafc', player.combo === 3 ? 'SMASH!' : 'HIT!', player.combo === 3 ? 16 : 9);
+      this.hitEnemy(enemy, punchDamage(player.combo, player.powerTime > 0), player.face * (player.combo === 3 ? 43 : 27), player.combo === 3 ? ENEMY_FINISHER_STUN : ENEMY_HIT_STUN, player.combo === 3 ? '#ffcf54' : '#f4fafc', player.combo === 3 ? 'FRACAS !' : 'TOUCHÉ !', player.combo === 3 ? 16 : 9);
       this.shake = player.combo === 3 ? 9 : 4;
       this.flash = player.combo === 3 ? 3 : 0;
       hits++;
@@ -190,7 +190,7 @@ export default class BrawlScene extends Phaser.Scene {
     }
     if (discoverRevolver(p)) {
       this.burst(p.x, p.y - 48, '#ffe49c', 18);
-      this.popup(p.x, p.y - 122, 'S&W 500 • 5 ROUNDS', '#ffe49c', 80, true);
+      this.popup(p.x, p.y - 122, 'S&W 500 • 5 BALLES', '#ffe49c', 80, true);
       this.soundEffect(620, .12, 'triangle', .035);
     }
     for (const calisson of this.calissons) {
@@ -198,7 +198,7 @@ export default class BrawlScene extends Phaser.Scene {
       collectCalisson(p, calisson);
       this.score += 50;
       this.burst(calisson.x, calisson.y - 20, '#fff0bd', 18);
-      this.popup(calisson.x, calisson.y - 70, 'CALISSON POWER!', '#fff0bd');
+      this.popup(calisson.x, calisson.y - 70, 'POUVOIR DU CALISSON !', '#fff0bd');
       this.soundEffect(540, .24, 'triangle', .06);
     }
     for (const beer of this.beers) {
@@ -206,7 +206,7 @@ export default class BrawlScene extends Phaser.Scene {
       collectBeer(p, beer);
       this.score += 25;
       this.burst(beer.x, beer.y - 20, '#f4c368', 12);
-      this.popup(beer.x, beer.y - 70, 'BEER: SLOWER!', '#f4c368');
+      this.popup(beer.x, beer.y - 70, 'BIÈRE : RALENTI !', '#f4c368');
       this.soundEffect(260, .2, 'triangle', .05);
     }
     if (this.wave < waves.length && !this.waveActive && p.x >= waves[this.wave].x) this.spawnWave();
@@ -218,7 +218,7 @@ export default class BrawlScene extends Phaser.Scene {
       shot.lastX = shot.x;
       for (const enemy of this.enemies) {
         if (enemy.dead || enemy.x < left || enemy.x > right || Math.abs(shot.laneY - enemy.y) >= 42) continue;
-        this.hitEnemy(enemy, REVOLVER_DAMAGE, Math.sign(shot.vx) * 38, ENEMY_HIT_STUN, '#ffe49c', 'BANG!', 18);
+        this.hitEnemy(enemy, REVOLVER_DAMAGE, Math.sign(shot.vx) * 38, ENEMY_HIT_STUN, '#ffe49c', 'PAN !', 18);
         shot.life = 0;
         this.shake = 7;
         break;
@@ -247,7 +247,7 @@ export default class BrawlScene extends Phaser.Scene {
         p.x = clamp(p.x + Math.sign(ex) * 16, 42, WORLD - 42);
         this.shake = 8; this.flash = 5;
         this.burst(p.x, p.y - 52, '#ffb16d', 12);
-        this.popup(p.x, p.y - 105, 'OUCH!', '#ff7775');
+        this.popup(p.x, p.y - 105, 'AÏE !', '#ff7775');
         this.soundEffect(90, .2, 'sawtooth', .08);
         if (p.hp <= 0) { p.hp = 0; this.mode = 'gameover'; this.soundEffect(130, .6, 'sawtooth', .07); }
       }
@@ -256,8 +256,8 @@ export default class BrawlScene extends Phaser.Scene {
     this.enemies = this.enemies.filter(enemy => !enemy.dead);
     if (this.waveActive && this.enemies.length === 0) {
       this.waveActive = false; this.wave++;
-      if (this.wave === waves.length) { this.announcement = 'PASS ROI RENÉ'; this.announceTime = 110; this.score += 150; }
-      else { this.announcement = 'COURS CLEAR'; this.announceTime = 75; this.score += 150; }
+      if (this.wave === waves.length) { this.announcement = 'DÉPASSEZ LE ROI RENÉ'; this.announceTime = 110; this.score += 150; }
+      else { this.announcement = 'COURS DÉGAGÉ'; this.announceTime = 75; this.score += 150; }
     }
     if (reachedFinish(this.wave, p.x) && this.mode === 'playing') {
       this.mode = 'win'; this.victoryTime = 0; this.score += 500; this.soundEffect(480, .45, 'triangle', .08);
@@ -312,7 +312,7 @@ export default class BrawlScene extends Phaser.Scene {
   hud() {
     const p = this.player;
     this.rect(0, 0, WIDTH, 66, '#101829dd'); this.rect(0, 64, WIDTH, 2, '#687b98');
-    this.text(24, 19, 'PLAYER 1', 18, '#ffcf54', 'left');
+    this.text(24, 19, 'JOUEUR 1', 18, '#ffcf54', 'left');
     this.rect(24, 33, 206, 17, '#263247');
     this.rect(27, 36, 200 * p.hp / p.max, 11, p.hp < 30 ? '#ee6668' : '#61d6d6');
     this.text(239, 42, `${Math.ceil(p.hp)} / 100`, 12, '#c9d5e0', 'left');
@@ -321,17 +321,17 @@ export default class BrawlScene extends Phaser.Scene {
     if (p.revolverAmmo > 0 || p.gunFlash > 0) this.text(WIDTH - 24, 82, `S&W 500   ${p.revolverAmmo} / ${REVOLVER_ROUNDS}`, 16, '#ffe49c', 'right');
     if (p.powerTime > 0) {
       this.rect(18, 68, 208, 30, '#203148dd');
-      this.text(28, 82, `CALISSON POWER  ${Math.ceil(p.powerTime / 60)}s`, 15, '#fff0bd', 'left');
+      this.text(28, 82, `POUVOIR CALISSON  ${Math.ceil(p.powerTime / 60)}s`, 15, '#fff0bd', 'left');
       this.rect(18, 97, 208 * p.powerTime / 600, 3, '#ffcf54');
     }
     if (p.slowTime > 0) {
       const y = p.powerTime > 0 ? 104 : 68;
       this.rect(18, y, 208, 30, '#392c28dd');
-      this.text(28, y + 14, `BEER SLOWDOWN  ${Math.ceil(p.slowTime / 60)}s`, 15, '#f4c368', 'left');
+      this.text(28, y + 14, `BIÈRE : RALENTI  ${Math.ceil(p.slowTime / 60)}s`, 15, '#f4c368', 'left');
       this.rect(18, y + 29, 208 * p.slowTime / BEER_SLOW_FRAMES, 3, '#d58a48');
     }
     if (this.wave <= waves.length) {
-      this.text(WIDTH / 2, 22, this.wave === waves.length ? 'PASS ROI RENÉ' : `WAVE ${this.wave + 1} / 3`, 15, '#e4e6df');
+      this.text(WIDTH / 2, 22, this.wave === waves.length ? 'DÉPASSEZ LE ROI RENÉ' : `VAGUE ${this.wave + 1} / 3`, 15, '#e4e6df');
       this.rect(WIDTH / 2 - 78, 39, 156, 5, '#2c3b50');
       const previous = this.wave ? waves[this.wave - 1].x : 0;
       const destination = this.wave === waves.length ? FINISH_X : waves[this.wave].x;
@@ -344,7 +344,7 @@ export default class BrawlScene extends Phaser.Scene {
       this.text(WIDTH / 2, 126, this.announcement, 38, '#ffcf54');
       this.textPool[this.textCount - 1].setAlpha(alpha);
     }
-    if (this.enemies.length > 0) this.text(WIDTH / 2, 83, `ENEMIES LEFT  ${this.enemies.length}`, 17, '#f5c27d');
+    if (this.enemies.length > 0) this.text(WIDTH / 2, 83, `ENNEMIS RESTANTS  ${this.enemies.length}`, 17, '#f5c27d');
   }
 
   overlay(title, subtitle, button, dead = false) {
@@ -359,13 +359,13 @@ export default class BrawlScene extends Phaser.Scene {
     this.text(480, 165, title, 62, dead ? '#ef7974' : '#ffcf54');
     this.text(480, 222, subtitle, 17, '#f5f2e8');
     if (this.mode === 'title') {
-      this.text(480, 278, 'MOVE  WASD / ARROWS     •     PUNCH  J / SPACE     •     JUMP  K', 15, '#a5b7ca');
-      this.text(480, 309, 'Land three punches quickly for a heavy finishing hit.', 15, '#a5b7ca');
-    } else this.text(480, 283, `FINAL SCORE  ${String(this.score).padStart(6, '0')}`, 19, '#b8c5d5');
+      this.text(480, 278, 'BOUGER  WASD / FLÈCHES     •     FRAPPER  J / ESPACE     •     SAUTER  K', 14, '#a5b7ca');
+      this.text(480, 309, 'Enchaînez trois coups pour une frappe puissante.', 15, '#a5b7ca');
+    } else this.text(480, 283, `SCORE FINAL  ${String(this.score).padStart(6, '0')}`, 19, '#b8c5d5');
     if (this.mode === 'win') this.actorArt.sophieClapping();
     this.rect(327, 345, 306, 55, dead ? '#d66568' : '#ffcf54');
     this.text(480, 372, button, 26, '#172033');
-    this.text(480, 415, 'Press ENTER / J or tap to play', 12, '#8fa1ba');
+    this.text(480, 415, 'Appuyez sur ENTRÉE / J ou touchez pour jouer', 12, '#8fa1ba');
     this.overlaying = false;
     this.graphics = worldGraphics;
   }
@@ -389,7 +389,7 @@ export default class BrawlScene extends Phaser.Scene {
     if (this.mode === 'title') {
       this.actorArt.fighter({ x: 430 + this.cameraX, y: 447, z: 0, face: 1, step: this.tick * .12, attack: 0, inv: 0 }, true);
       this.actorArt.fighter({ x: 580 + this.cameraX, y: 445, z: 0, face: -1, type: 'grunt', step: this.tick * .1, hp: 4, max: 4 });
-      this.overlay('AIX 4000', 'From La Rotonde to Roi René. Take back the Cours.', 'START FIGHTING');
+      this.overlay('AIX 4000', 'De la Rotonde au Roi René. Reprenez le cours.', 'AU COMBAT !');
     } else {
       for (const actor of [...this.enemies, this.player].sort((a, b) => a.y - b.y)) this.actorArt.fighter(actor, actor === this.player);
       for (const shot of this.shots) this.actorArt.bullet(shot);
@@ -404,8 +404,8 @@ export default class BrawlScene extends Phaser.Scene {
       }
       this.hud();
       if (this.flash > 0) this.rect(0, 0, WIDTH, HEIGHT, '#ffffff22');
-      if (this.mode === 'gameover') this.overlay('GAME OVER', 'The Cours got the better of you.', 'TRY AGAIN', true);
-      if (this.mode === 'win') this.overlay('AIX IS YOURS', 'You made it beyond Roi René!', 'PLAY AGAIN');
+      if (this.mode === 'gameover') this.overlay('PARTIE TERMINÉE', 'Le cours a eu raison de vous.', 'RÉESSAYER', true);
+      if (this.mode === 'win') this.overlay('AIX EST À VOUS', 'Vous avez dépassé le Roi René !', 'REJOUER');
     }
     for (let i = this.textCount; i < this.textPool.length; i++) this.textPool[i].setVisible(false);
   }
