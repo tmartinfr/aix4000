@@ -17,7 +17,7 @@ Choose one of four difficulty levels on the title screen with **1–4** or by to
 
 Later waves have more enemies. Some circle behind you, and wounded enemies turn red, move faster, and attack more often. Keep moving and use jumps to avoid their attacks.
 
-Birds fly over the Cours and drop droppings onto the street. Watch the landing shadow and move or jump clear; a direct hit costs health. Diablines travel along the route in the background.
+Birds fly over the Cours and drop droppings onto the street. Watch the landing shadow and move or jump clear; a direct hit costs health. Diablines travel along the upper lane and hurt on contact, so dodge or jump over them. The Rotonde, smaller fountains, and Roi René statue can be walked around.
 
 The supplied *Place au soleil* MIDI plays when you start the game. Press **M** or use the **Music** button to mute or play it.
 

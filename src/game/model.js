@@ -8,7 +8,11 @@ export const streetFountains = [
   { x: 880, y: 390, kind: 'moss' },
   { x: 1720, y: 390, kind: 'stone' },
 ];
-export const walkableFountains = [{ x: ROTONDE_X, y: 390, rx: 115, ry: 38, kind: 'rotonde' }, ...streetFountains];
+export const walkableFountains = [
+  { x: ROTONDE_X, y: 390, rx: 115, ry: 38, kind: 'rotonde' },
+  ...streetFountains,
+  { x: ROI_RENE_X, y: 390, rx: 86, ry: 38, kind: 'roiRene' },
+];
 export const BEER_SLOW_FRAMES = 480;
 export const PLAYER_HIT_INVULNERABILITY = 50;
 export const ENEMY_HIT_STUN = 12;
@@ -16,17 +20,19 @@ export const ENEMY_FINISHER_STUN = 20;
 export const REVOLVER_ROUNDS = 5;
 export const REVOLVER_DAMAGE = 5;
 export const BIRD_DROP_DAMAGE = 8;
+export const DIABLINE_DAMAGE = 13;
 
 export const waves = [
   { x: 530, foes: [['grunt', 376], ['grunt', 422], ['fast', 345]] },
-  { x: 1240, foes: [['grunt', 365], ['fast', 427], ['fast', 360], ['lady', 415], ['grunt', 345]] },
-  { x: 1910, foes: [['grunt', 367], ['fast', 425], ['lady', 348], ['boss', 405], ['fast', 375]] },
+  { x: 1240, foes: [['grunt', 365], ['fast', 427], ['student', 360], ['lady', 415], ['grunt', 345]] },
+  { x: 1910, foes: [['grunt', 367], ['fast', 425], ['lady', 348], ['boss', 405], ['student', 375]] },
 ];
 
 export const enemyTypes = {
   grunt: { hp: 5, speed: 1.9, damage: 12, cooldown: 75 },
   fast: { hp: 4, speed: 2.7, damage: 9, cooldown: 65 },
   lady: { hp: 4, speed: 1.7, damage: 11, cooldown: 85 },
+  student: { hp: 4, speed: 2.2, damage: 10, cooldown: 70 },
   boss: { hp: 15, speed: 1.5, damage: 19, cooldown: 95 },
 };
 
@@ -146,6 +152,11 @@ export function collectBeer(player, item) {
 export function birdDropHitsPlayer(drop, player) {
   return player.inv <= 0 && player.z < 25 &&
     Math.abs(drop.x - player.x) < 21 && Math.abs(drop.targetY - player.y) < 20;
+}
+
+export function diablineHitsPlayer(bus, player) {
+  return player.inv <= 0 && player.z < 25 &&
+    Math.abs(bus.x - player.x) < 76 && Math.abs(bus.y - player.y) < 27;
 }
 
 export function playerMoveSpeed(player) {

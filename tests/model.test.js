@@ -1,6 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEER_SLOW_FRAMES, BIRD_DROP_DAMAGE, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, birdDropHitsPlayer, canStandAt, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, difficulties, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, moveAroundFountains, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, streetFountains, walkableFountains, waves } from '../src/game/model.js';
+import { BEER_SLOW_FRAMES, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, birdDropHitsPlayer, canStandAt, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, diablineHitsPlayer, difficulties, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, moveAroundFountains, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, streetFountains, walkableFountains, waves } from '../src/game/model.js';
+
+test('Roi René blocks the middle lane with space to pass above or below', () => {
+  const statue = walkableFountains.find(item => item.kind === 'roiRene');
+  assert.equal(statue.x, ROI_RENE_X);
+  assert.equal(canStandAt(statue.x, statue.y), false);
+  assert.equal(canStandAt(statue.x, 325), true);
+  assert.equal(canStandAt(statue.x, 455), true);
+  const player = { x: statue.x - 100, y: statue.y };
+  moveAroundFountains(player, 30, 0);
+  assert.equal(player.x, statue.x - 100);
+  moveAroundFountains(player, 0, 65);
+  moveAroundFountains(player, 220, 0);
+  assert.ok(player.x > statue.x);
+});
+
+test('students appear in later waves with their own combat stats', () => {
+  assert.ok(enemyTypes.student.hp > 0);
+  assert.equal(createWaveEnemies(0, 0).some(enemy => enemy.type === 'student'), false);
+  assert.equal(createWaveEnemies(1, 0).some(enemy => enemy.type === 'student'), true);
+  assert.equal(createWaveEnemies(2, 0).some(enemy => enemy.type === 'student'), true);
+});
+
+test('Diablines hit players in their lane unless jumping or invulnerable', () => {
+  const player = createPlayer();
+  const bus = { x: player.x, y: player.y };
+  assert.ok(DIABLINE_DAMAGE > 0);
+  assert.equal(diablineHitsPlayer(bus, player), true);
+  player.y += 27;
+  assert.equal(diablineHitsPlayer(bus, player), false);
+  player.y = bus.y;
+  player.z = 25;
+  assert.equal(diablineHitsPlayer(bus, player), false);
+  player.z = 0;
+  player.inv = 1;
+  assert.equal(diablineHitsPlayer(bus, player), false);
+});
 
 test('bird droppings hurt only players on the landing spot who can take damage', () => {
   const player = createPlayer();

@@ -204,26 +204,30 @@ export class BackdropArt extends SceneArt {
   roiRene() {
     const x = ROI_RENE_X - this.cameraX;
     if (x < -105 || x > WIDTH + 105) return;
-    this.ellipse(x, 309, 75, 15, '#758f8d');
-    this.ellipse(x, 304, 70, 11, '#ddcba5');
-    this.ellipse(x, 300, 58, 7, '#7fb7b3');
-    this.rect(x - 43, 281, 86, 20, '#c5b18f');
-    this.rect(x - 37, 277, 74, 7, '#ead9b8');
-    this.rect(x - 25, 253, 50, 25, '#bba582');
-    this.rect(x - 29, 249, 58, 6, '#e5d4b1');
+    const offset = 390 - 309;
+    const ellipse = (cx, cy, rx, ry, tint) => this.ellipse(cx, cy + offset, rx, ry, tint);
+    const rect = (left, top, width, height, tint) => this.rect(left, top + offset, width, height, tint);
+    const line = (x1, y1, x2, y2, width, tint) => this.line(x1, y1 + offset, x2, y2 + offset, width, tint);
+    ellipse(x, 309, 75, 15, '#758f8d');
+    ellipse(x, 304, 70, 11, '#ddcba5');
+    ellipse(x, 300, 58, 7, '#7fb7b3');
+    rect(x - 43, 281, 86, 20, '#c5b18f');
+    rect(x - 37, 277, 74, 7, '#ead9b8');
+    rect(x - 25, 253, 50, 25, '#bba582');
+    rect(x - 29, 249, 58, 6, '#e5d4b1');
     // The king's robe, crown, sceptre and small bunch of grapes.
-    this.rect(x - 16, 210, 32, 39, '#d7c6a4');
-    this.rect(x - 20, 237, 40, 13, '#d7c6a4');
-    this.rect(x - 10, 191, 20, 19, '#eadbbb');
-    this.rect(x - 13, 186, 26, 6, '#cbb98d');
-    for (const spike of [-10, 0, 10]) this.rect(x + spike - 2, 181, 4, 7, '#d7c696');
-    this.rect(x - 24, 210, 8, 24, '#d4c09c');
-    this.rect(x + 16, 210, 8, 21, '#d4c09c');
-    this.line(x - 25, 196, x - 25, 251, 3, '#876f52');
-    this.ellipse(x + 23, 229, 6, 5, '#8e9b65');
-    this.rect(x - 21, 244, 13, 5, '#9d8a6c');
-    this.rect(x - 19, 239, 12, 5, '#c5ae89');
-    this.text(x, 165, 'ROI RENÉ', 15, '#304f5c');
+    rect(x - 16, 210, 32, 39, '#d7c6a4');
+    rect(x - 20, 237, 40, 13, '#d7c6a4');
+    rect(x - 10, 191, 20, 19, '#eadbbb');
+    rect(x - 13, 186, 26, 6, '#cbb98d');
+    for (const spike of [-10, 0, 10]) rect(x + spike - 2, 181, 4, 7, '#d7c696');
+    rect(x - 24, 210, 8, 24, '#d4c09c');
+    rect(x + 16, 210, 8, 21, '#d4c09c');
+    line(x - 25, 196, x - 25, 251, 3, '#876f52');
+    ellipse(x + 23, 229, 6, 5, '#8e9b65');
+    rect(x - 21, 244, 13, 5, '#9d8a6c');
+    rect(x - 19, 239, 12, 5, '#c5ae89');
+    this.text(x, 165 + offset, 'ROI RENÉ', 15, '#304f5c');
   }
 
   terrace(x) {
@@ -249,7 +253,6 @@ export class BackdropArt extends SceneArt {
     }
     for (let x = 390; x < WORLD + 250; x += 620) this.terrace(x);
     for (let x = 150; x < WORLD + 180; x += 245) this.planeTree(x, Math.floor(x / 245));
-    this.roiRene();
     this.rect(0, 310, WIDTH, 230, '#b9aa8f'); this.rect(0, 310, WIDTH, 7, '#e4d2ad');
     this.rect(0, 317, WIDTH, 6, '#8d8776'); this.rect(0, 323, WIDTH, 217, '#b5a990');
     for (let row = 0; row < 7; row++) {

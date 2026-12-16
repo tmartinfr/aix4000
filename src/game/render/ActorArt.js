@@ -47,7 +47,7 @@ export class ActorArt extends SceneArt {
 
   fighter(actor, hero = false) {
     const x = actor.x - this.cameraX, y = actor.y, z = actor.z || 0;
-    const boss = actor.type === 'boss', fast = actor.type === 'fast', lady = actor.type === 'lady';
+    const boss = actor.type === 'boss', fast = actor.type === 'fast', lady = actor.type === 'lady', student = actor.type === 'student';
     const enraged = !hero && isEnraged(actor);
     const face = actor.face || 1, step = Math.sin(actor.step || 0) * 3;
     const armSwing = actor.walking ? Math.round(Math.sin(actor.step || 0) * 7) : 0;
@@ -96,11 +96,16 @@ export class ActorArt extends SceneArt {
       }
       return;
     }
-    const skin = hero ? '#dfb28d' : boss ? '#b8856b' : fast ? '#d59b83' : '#c49880';
-    let coat = hero ? '#5ad4df' : boss ? '#a5568b' : fast ? '#eea34d' : '#bb626e';
-    let dark = hero ? '#207b93' : boss ? '#663c6b' : fast ? '#aa6436' : '#783d51';
+    const skin = hero ? '#dfb28d' : boss ? '#b8856b' : fast ? '#d59b83' : student ? '#d1a283' : '#c49880';
+    let coat = hero ? '#5ad4df' : boss ? '#a5568b' : fast ? '#eea34d' : student ? '#677da2' : '#bb626e';
+    let dark = hero ? '#207b93' : boss ? '#663c6b' : fast ? '#aa6436' : student ? '#384d70' : '#783d51';
     if (enraged) { coat = '#d55b54'; dark = '#78383d'; }
     if (actor.hit > 0) { coat = '#fff6d8'; dark = '#e1b45e'; }
+    if (student) {
+      part(-19, -110, 38, 45, '#463c39');
+      part(-22, -101, 9, 40, '#382f32');
+      part(13, -101, 9, 40, '#382f32');
+    }
     part(-18 + step, -33, 14, 30, hero ? '#263c65' : '#29384e');
     part(5 - step, -33, 14, 30, hero ? '#25395e' : '#2c364d');
     part(-21 + step, -6, 20, 7, '#121a2b'); part(4 - step, -6, 20, 7, '#121a2b');
@@ -127,6 +132,14 @@ export class ActorArt extends SceneArt {
       part(armed ? 59 : 18, -64 + frontSwing, 12, armed ? 14 : 22, skin);
     }
     part(-16, -110, 32, 31, skin); part(-18, -112, 36, 10, hero ? '#20283d' : '#272131');
+    if (student) {
+      part(-20, -113, 40, 13, '#463c39');
+      part(-17, -103, 8, 24, '#463c39');
+      part(13, -103, 7, 24, '#463c39');
+      part(-33, -73 + armSwing, 15, 23, '#6d493e');
+      part(-31, -71 + armSwing, 11, 18, '#e8dfc7');
+      part(-30, -69 + armSwing, 10, 4, '#a35f59');
+    }
     part(-16, -103, 8, 8, hero ? '#ffcf54' : '#302634');
     part(1, -96, 5, 4, '#273043'); part(14, -94, 6, 6, skin);
     if (hero) {
