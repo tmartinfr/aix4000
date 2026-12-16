@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, walkableFountains, waves, difficulties, difficultyById, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, moveAroundFountains, birdDropHitsPlayer, diablineHitsPlayer, punchDamage, reachedFinish } from './model.js';
+import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, walkableFountains, waves, difficulties, characters, difficultyById, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, moveAroundFountains, birdDropHitsPlayer, diablineHitsPlayer, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
 import { MidiMusic } from './audio/MidiMusic.js';
 import { BackdropArt } from './render/BackdropArt.js';
@@ -24,6 +24,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.audio = new MidiMusic();
     this.mode = 'title';
     this.difficultyId = 'normal';
+    this.characterId = 'john';
     this.player = null;
     this.enemies = [];
     this.shots = [];
@@ -57,6 +58,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.controls = new GameInput(this);
     this.controls.bind();
     this.updateMusicButton();
+    this.updateFullscreenButton();
   }
 
   soundEffect(frequency = 220, duration = .08, type = 'square', volume = .05) {
@@ -75,8 +77,21 @@ export default class BrawlScene extends Phaser.Scene {
     button.setAttribute('aria-pressed', String(this.audio.enabled));
   }
 
+  async toggleFullscreen() {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.querySelector('.frame').requestFullscreen();
+  }
+
+  updateFullscreenButton() {
+    const button = document.getElementById('fullscreen-toggle');
+    const active = Boolean(document.fullscreenElement);
+    button.textContent = active ? '⛶ QUITTER PLEIN ÉCRAN' : '⛶ PLEIN ÉCRAN';
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-label', active ? 'Quitter le plein écran' : 'Passer en plein écran');
+  }
+
   startGame() {
-    this.player = createPlayer(this.difficultyId);
+    this.player = createPlayer(this.difficultyId, this.characterId);
     this.enemies = []; this.shots = []; this.particles = []; this.popups = [];
     this.calissons = createCalissons();
     this.beers = createBeers();
@@ -100,6 +115,24 @@ export default class BrawlScene extends Phaser.Scene {
     const index = Math.floor((x - 176) / 152);
     if (index < 0 || index >= difficulties.length || x > 176 + index * 152 + 142) return false;
     this.selectDifficulty(index);
+    return true;
+  }
+
+  selectCharacter(index) {
+    if (this.mode === 'playing' || index < 0 || index >= characters.length) return;
+    this.characterId = characters[index].id;
+  }
+
+  cycleCharacter(direction) {
+    const index = characters.findIndex(character => character.id === this.characterId);
+    this.selectCharacter((index + direction + characters.length) % characters.length);
+  }
+
+  selectCharacterAt(x, y) {
+    if (this.mode === 'playing' || y < 238 || y > 294) return false;
+    const index = Math.floor((x - 190) / 195);
+    if (index < 0 || index >= characters.length || x > 190 + index * 195 + 185) return false;
+    this.selectCharacter(index);
     return true;
   }
 
@@ -389,7 +422,7 @@ export default class BrawlScene extends Phaser.Scene {
   hud() {
     const p = this.player;
     this.rect(0, 0, WIDTH, 66, '#101829dd'); this.rect(0, 64, WIDTH, 2, '#687b98');
-    this.text(24, 19, 'JOUEUR 1', 18, '#ffcf54', 'left');
+    this.text(24, 19, characters.find(character => character.id === p.characterId)?.label ?? 'JOUEUR 1', 18, '#ffcf54', 'left');
     this.rect(24, 33, 206, 17, '#263247');
     this.rect(27, 36, 200 * p.hp / p.max, 11, p.hp < 30 ? '#ee6668' : '#61d6d6');
     this.text(239, 42, `${Math.ceil(p.hp)} / ${p.max}`, 12, '#c9d5e0', 'left');
@@ -436,10 +469,22 @@ export default class BrawlScene extends Phaser.Scene {
     this.rect(128, 97, 704, 7, dead ? '#ef7974' : '#ffcf54');
     this.text(480, 145, title, 57, dead ? '#ef7974' : '#ffcf54');
     this.text(480, 207, subtitle, 17, '#f5f2e8');
-    if (this.mode === 'title') {
-      this.text(480, 252, 'BOUGER  WASD / FLÈCHES     •     FRAPPER  J / ESPACE     •     SAUTER  K', 14, '#a5b7ca');
-      this.text(480, 279, 'Enchaînez trois coups pour une frappe puissante.', 15, '#a5b7ca');
-    } else this.text(480, 265, `SCORE FINAL  ${String(this.score).padStart(6, '0')}`, 19, '#b8c5d5');
+    if (this.mode === 'title') this.text(480, 225, 'PERSONNAGE  •  TOUCHER OU UTILISER Q / E', 12, '#a5b7ca');
+    else this.text(480, 225, `SCORE FINAL  ${String(this.score).padStart(6, '0')}`, 16, '#b8c5d5');
+    for (let index = 0; index < characters.length; index++) {
+      const character = characters[index];
+      const selected = this.characterId === character.id;
+      const x = 190 + index * 195;
+      this.rect(x, 238, 185, 56, selected ? '#ffcf54' : '#34455d');
+      this.rect(x + 3, 241, 179, 50, selected ? '#293a50' : '#1d2b42');
+      const tint = character.id === 'john' ? '#46b3c5' : character.id === 'cedric' ? '#da845c' : '#bb6f64';
+      this.rect(x + 16, 261, 27, 21, tint);
+      this.ellipse(x + 29, 254, 11, 11, '#dbad8c');
+      if (character.id === 'john') this.rect(x + 18, 251, 22, 7, '#324a60');
+      if (character.id === 'cedric') { this.rect(x + 17, 244, 24, 8, '#b74350'); this.ellipse(x + 29, 241, 4, 4, '#f4d18c'); }
+      if (character.id === 'thomas') { this.rect(x + 8, 262, 8, 19, '#dbad8c'); this.rect(x + 43, 262, 8, 19, '#dbad8c'); }
+      this.text(x + 115, 266, character.label, 17, selected ? '#ffcf54' : '#f2eee3');
+    }
     this.text(480, 301, 'DIFFICULTÉ  •  TOUCHER OU UTILISER 1–4', 12, '#a5b7ca');
     for (let index = 0; index < difficulties.length; index++) {
       const selected = this.difficultyId === difficulties[index].id;
@@ -475,7 +520,7 @@ export default class BrawlScene extends Phaser.Scene {
       if (markerX > 0 && markerX < WIDTH) this.text(markerX, 139 + Math.sin(this.tick * .12) * 5, '▼', 25, '#ffcf54');
     }
     if (this.mode === 'title') {
-      this.actorArt.fighter({ x: 430 + this.cameraX, y: 447, z: 0, face: 1, step: this.tick * .12, attack: 0, inv: 0 }, true);
+      this.actorArt.fighter({ x: 430 + this.cameraX, y: 447, z: 0, face: 1, step: this.tick * .12, attack: 0, inv: 0, characterId: this.characterId }, true);
       this.actorArt.fighter({ x: 580 + this.cameraX, y: 445, z: 0, face: -1, type: 'grunt', step: this.tick * .1, hp: 4, max: 4 });
       this.overlay('AIX 4000', 'De la Rotonde au Roi René. Reprenez le cours.', 'AU COMBAT !');
     } else {

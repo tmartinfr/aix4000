@@ -43,6 +43,12 @@ export const difficulties = [
   { id: 'extreme', label: 'EXTRÊME', playerHp: 70, enemyHp: 1.6, enemySpeed: 1.3, enemyDamage: 1.8, enemyCooldown: .6, playerInvulnerability: 34, extraFoes: [[['fast', 390], ['grunt', 440], ['lady', 350]], [['lady', 390], ['fast', 445], ['grunt', 335]], [['fast', 440], ['lady', 385], ['boss', 350]]] },
 ];
 
+export const characters = [
+  { id: 'john', label: 'JOHN' },
+  { id: 'cedric', label: 'CÉDRIC' },
+  { id: 'thomas', label: 'THOMAS' },
+];
+
 export const difficultyById = id => difficulties.find(difficulty => difficulty.id === id) ?? difficulties[1];
 
 export const shops = [
@@ -79,9 +85,9 @@ export function moveAroundFountains(actor, dx, dy) {
   if (canStandAt(actor.x, nextY)) actor.y = nextY;
 }
 
-export function createPlayer(difficultyId = 'normal') {
+export function createPlayer(difficultyId = 'normal', characterId = 'john') {
   const hp = difficultyById(difficultyId).playerHp;
-  return { x: 90, y: 403, z: 0, vz: 0, hp, max: hp, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, revolverFound: false, revolverAmmo: 0, gunFlash: 0, inv: 0, step: 0 };
+  return { x: 90, y: 403, z: 0, vz: 0, hp, max: hp, characterId: characters.some(character => character.id === characterId) ? characterId : 'john', face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, revolverFound: false, revolverAmmo: 0, gunFlash: 0, inv: 0, step: 0 };
 }
 
 export function discoverRevolver(player) {

@@ -1,7 +1,7 @@
 const keyMap = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  KeyJ: 'attack', Space: 'attack', KeyK: 'jump', Enter: 'start', KeyM: 'music',
+  KeyJ: 'attack', Space: 'attack', KeyK: 'jump', Enter: 'start', KeyM: 'music', KeyF: 'fullscreen',
 };
 
 export class GameInput {
@@ -19,6 +19,11 @@ export class GameInput {
         scene.selectDifficulty(Number(difficultyKey[1]) - 1);
         return;
       }
+      if (scene.mode !== 'playing' && (event.code === 'KeyQ' || event.code === 'KeyE')) {
+        event.preventDefault();
+        if (!event.repeat) scene.cycleCharacter(event.code === 'KeyQ' ? -1 : 1);
+        return;
+      }
       const key = keyMap[event.code];
       if (!key) return;
       event.preventDefault();
@@ -26,6 +31,7 @@ export class GameInput {
         if (key === 'attack' || key === 'start') scene.punch();
         if (key === 'jump') scene.jump();
         if (key === 'music') scene.toggleMusic();
+        if (key === 'fullscreen') scene.toggleFullscreen();
       }
       held.add(key);
     });
@@ -35,9 +41,12 @@ export class GameInput {
     });
     window.addEventListener('blur', () => held.clear());
     scene.input.on('pointerdown', (pointer) => {
-      if (scene.mode !== 'playing' && !scene.selectDifficultyAt(pointer.x, pointer.y)) scene.startGame();
+      if (scene.mode !== 'playing' && !scene.selectCharacterAt(pointer.x, pointer.y) && !scene.selectDifficultyAt(pointer.x, pointer.y)) scene.startGame();
     });
     document.getElementById('music-toggle').addEventListener('click', () => scene.toggleMusic());
+    document.getElementById('fullscreen-toggle').addEventListener('click', () => scene.toggleFullscreen());
+    document.getElementById('fullscreen-exit').addEventListener('click', () => scene.toggleFullscreen());
+    document.addEventListener('fullscreenchange', () => scene.updateFullscreenButton());
 
     for (const button of document.querySelectorAll('.touch button')) {
       const key = button.dataset.key;

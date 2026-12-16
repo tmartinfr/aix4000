@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEER_SLOW_FRAMES, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, birdDropHitsPlayer, canStandAt, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, diablineHitsPlayer, difficulties, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, moveAroundFountains, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, streetFountains, walkableFountains, waves } from '../src/game/model.js';
+import { BEER_SLOW_FRAMES, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, birdDropHitsPlayer, canStandAt, characters, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, diablineHitsPlayer, difficulties, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, moveAroundFountains, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, streetFountains, walkableFountains, waves } from '../src/game/model.js';
+
+test('all three selectable characters carry their appearance into play', () => {
+  assert.deepEqual(characters.map(character => character.id), ['john', 'cedric', 'thomas']);
+  for (const character of characters) assert.equal(createPlayer('normal', character.id).characterId, character.id);
+  assert.equal(createPlayer('normal', 'unknown').characterId, 'john');
+});
 
 test('Roi René blocks the middle lane with space to pass above or below', () => {
   const statue = walkableFountains.find(item => item.kind === 'roiRene');
