@@ -150,50 +150,55 @@ export class BackdropArt extends SceneArt {
     this.rect(sx - 17, 302, 34, 8, '#a18b6e'); this.rect(sx - 21, 309, 42, 3, '#6e735c');
   }
 
-  fountain(x, kind) {
-    const sx = x - this.cameraX * .82;
+  streetFountain({ x, y, kind }) {
+    const sx = x - this.cameraX;
     if (sx < -90 || sx > WIDTH + 90) return;
-    this.ellipse(sx, 303, 67, 13, '#6c7774'); this.ellipse(sx, 299, 61, 11, '#d5bb94');
-    this.ellipse(sx, 297, 53, 7, '#6c9a98');
-    this.rect(sx - 37, 279, 74, 19, '#bca884'); this.rect(sx - 31, 277, 62, 7, '#ddc69b');
+    this.ellipse(sx, y + 3, 73, 16, '#584f4588');
+    this.ellipse(sx, y, 67, 13, '#6c7774'); this.ellipse(sx, y - 4, 61, 11, '#d5bb94');
+    this.ellipse(sx, y - 6, 53, 7, '#6c9a98');
+    this.rect(sx - 37, y - 24, 74, 19, '#bca884'); this.rect(sx - 31, y - 26, 62, 7, '#ddc69b');
     if (kind === 'moss') {
-      this.ellipse(sx, 269, 34, 23, '#4c7961'); this.ellipse(sx - 7, 261, 27, 20, '#729163');
-      this.ellipse(sx + 9, 252, 18, 16, '#829865'); this.rect(sx - 3, 233, 6, 23, '#9acdc4');
-      this.rect(sx - 17, 270, 5, 17, '#76ae9e'); this.rect(sx + 24, 272, 4, 18, '#76ae9e');
+      this.ellipse(sx, y - 34, 34, 23, '#4c7961'); this.ellipse(sx - 7, y - 42, 27, 20, '#729163');
+      this.ellipse(sx + 9, y - 51, 18, 16, '#829865'); this.rect(sx - 3, y - 70, 6, 23, '#9acdc4');
+      this.rect(sx - 17, y - 33, 5, 17, '#76ae9e'); this.rect(sx + 24, y - 31, 4, 18, '#76ae9e');
     } else {
-      this.rect(sx - 18, 265, 36, 13, '#d4c098'); this.rect(sx - 10, 243, 20, 24, '#c9b48c');
-      this.rect(sx - 4, 222, 8, 22, '#ddcba6'); this.ellipse(sx, 219, 9, 7, '#e4d3ad');
-      this.rect(sx - 31, 264, 5, 25, '#8fc5ba'); this.rect(sx + 26, 264, 5, 25, '#8fc5ba');
+      this.rect(sx - 18, y - 38, 36, 13, '#d4c098'); this.rect(sx - 10, y - 60, 20, 24, '#c9b48c');
+      this.rect(sx - 4, y - 81, 8, 22, '#ddcba6'); this.ellipse(sx, y - 84, 9, 7, '#e4d3ad');
+      this.rect(sx - 31, y - 39, 5, 25, '#8fc5ba'); this.rect(sx + 26, y - 39, 5, 25, '#8fc5ba');
     }
-    for (let i = 0; i < 5; i++) this.rect(sx - 42 + i * 19, 299 + i % 2, 8, 2, '#d9ece1');
+    for (let i = 0; i < 5; i++) this.rect(sx - 42 + i * 19, y - 4 + i % 2, 8, 2, '#d9ece1');
   }
 
   rotonde() {
     const x = ROTONDE_X - this.cameraX;
-    if (x < -120 || x > WIDTH + 120) return;
+    if (x < -130 || x > WIDTH + 130) return;
+    const offset = 390 - 309;
+    const ellipse = (cx, cy, rx, ry, tint) => this.ellipse(cx, cy + offset, rx, ry, tint);
+    const rect = (left, top, width, height, tint) => this.rect(left, top + offset, width, height, tint);
+    const line = (x1, y1, x2, y2, width, tint) => this.line(x1, y1 + offset, x2, y2 + offset, width, tint);
     // Broad lower basin, two tiers, water jets and three crowning figures.
-    this.ellipse(x, 309, 104, 20, '#7b8c89');
-    this.ellipse(x, 303, 98, 16, '#e3d2ac');
-    this.ellipse(x, 299, 87, 11, '#75a9aa');
-    this.rect(x - 70, 289, 140, 11, '#c6b294');
-    this.rect(x - 62, 281, 124, 9, '#e6d3ac');
+    ellipse(x, 309, 104, 20, '#7b8c89');
+    ellipse(x, 303, 98, 16, '#e3d2ac');
+    ellipse(x, 299, 87, 11, '#75a9aa');
+    rect(x - 70, 289, 140, 11, '#c6b294');
+    rect(x - 62, 281, 124, 9, '#e6d3ac');
     for (const side of [-1, 1]) {
-      this.ellipse(x + side * 57, 284, 12, 8, '#907e68');
-      this.rect(x + side * 54 - 4, 278, 9, 6, '#c1aa89');
-      this.line(x + side * 46, 262, x + side * 64, 283, 3, '#b9e4dc');
-      this.line(x + side * 34, 247, x + side * 48, 277, 3, '#b9e4dc');
+      ellipse(x + side * 57, 284, 12, 8, '#907e68');
+      rect(x + side * 54 - 4, 278, 9, 6, '#c1aa89');
+      line(x + side * 46, 262, x + side * 64, 283, 3, '#b9e4dc');
+      line(x + side * 34, 247, x + side * 48, 277, 3, '#b9e4dc');
     }
-    this.rect(x - 31, 264, 62, 15, '#cfbb99');
-    this.ellipse(x, 262, 38, 6, '#e8d8b7');
-    this.rect(x - 20, 239, 40, 23, '#bfa986');
-    this.rect(x - 27, 235, 54, 7, '#ead9b5');
-    this.rect(x - 13, 208, 26, 28, '#c8b494');
-    this.rect(x - 20, 201, 40, 8, '#eadbbd');
+    rect(x - 31, 264, 62, 15, '#cfbb99');
+    ellipse(x, 262, 38, 6, '#e8d8b7');
+    rect(x - 20, 239, 40, 23, '#bfa986');
+    rect(x - 27, 235, 54, 7, '#ead9b5');
+    rect(x - 13, 208, 26, 28, '#c8b494');
+    rect(x - 20, 201, 40, 8, '#eadbbd');
     for (const offset of [-16, 0, 16]) {
-      this.rect(x + offset - 5, 184, 10, 17, '#ede0c3');
-      this.ellipse(x + offset, 178, 6, 6, '#f2e7ce');
+      rect(x + offset - 5, 184, 10, 17, '#ede0c3');
+      ellipse(x + offset, 178, 6, 6, '#f2e7ce');
     }
-    this.text(x, 166, 'LA ROTONDE', 15, '#304f5c');
+    this.text(x, 166 + offset, 'LA ROTONDE', 15, '#304f5c');
   }
 
   roiRene() {
@@ -244,8 +249,7 @@ export class BackdropArt extends SceneArt {
     }
     for (let x = 390; x < WORLD + 250; x += 620) this.terrace(x);
     for (let x = 150; x < WORLD + 180; x += 245) this.planeTree(x, Math.floor(x / 245));
-    this.fountain(910, 'moss'); this.fountain(1820, 'stone');
-    this.rotonde(); this.roiRene();
+    this.roiRene();
     this.rect(0, 310, WIDTH, 230, '#b9aa8f'); this.rect(0, 310, WIDTH, 7, '#e4d2ad');
     this.rect(0, 317, WIDTH, 6, '#8d8776'); this.rect(0, 323, WIDTH, 217, '#b5a990');
     for (let row = 0; row < 7; row++) {
@@ -301,6 +305,36 @@ export class BackdropArt extends SceneArt {
       this.rect(x - face * 15, y - 25 - bob, 8, 10, '#7b564a');
       this.rect(x - face * 13, y - 32 - bob, 3, 8, '#5e463e');
     }
+  }
+
+  diabline(bus) {
+    const x = bus.x - this.cameraX, y = bus.y;
+    if (x < -105 || x > WIDTH + 105) return;
+    this.ellipse(x, y + 3, 73, 7, '#3c4a4b77');
+    this.rect(x - 69, y - 41, 138, 39, '#f3e7c9');
+    this.rect(x - 64, y - 45, 128, 7, '#d6d1bc');
+    this.rect(x - 68, y - 13, 136, 8, '#5798a3');
+    this.rect(x - 66, y - 36, 132, 20, '#597f8e');
+    for (const offset of [-48, -18, 18, 48]) this.rect(x + offset - 12, y - 33, 24, 15, '#b8d7d4');
+    this.rect(x - 2, y - 37, 4, 33, '#e8d9ba');
+    this.rect(x - 59, y - 2, 22, 6, '#2e3842');
+    this.rect(x + 37, y - 2, 22, 6, '#2e3842');
+    this.ellipse(x - 48, y + 2, 9, 9, '#242d38');
+    this.ellipse(x + 48, y + 2, 9, 9, '#242d38');
+    this.ellipse(x - 48, y + 2, 4, 4, '#a8afb0');
+    this.ellipse(x + 48, y + 2, 4, 4, '#a8afb0');
+    this.rect(x + Math.sign(bus.speed) * 62 - 3, y - 27, 6, 8, '#f6c961');
+    this.text(x, y - 8, 'DIABLINE', 11, '#22586a');
+  }
+
+  bird(bird) {
+    const x = bird.x - this.cameraX, y = bird.y + Math.sin(this.tick * .12 + bird.phase) * 3;
+    if (x < -30 || x > WIDTH + 30) return;
+    const wing = Math.sin(this.tick * .4 + bird.phase) * 7;
+    this.line(x - 2, y, x - 15, y - 4 - wing, 4, '#4b5360');
+    this.line(x + 2, y, x + 15, y - 4 - wing, 4, '#4b5360');
+    this.ellipse(x, y, 7, 4, '#65707a');
+    this.rect(x - 8, y + 2, 3, 2, '#d4a674');
   }
 
   streetCellist() {

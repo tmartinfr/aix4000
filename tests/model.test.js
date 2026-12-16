@@ -1,6 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEER_SLOW_FRAMES, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, difficulties, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, waves } from '../src/game/model.js';
+import { BEER_SLOW_FRAMES, BIRD_DROP_DAMAGE, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, birdDropHitsPlayer, canStandAt, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, difficulties, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, moveAroundFountains, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, streetFountains, walkableFountains, waves } from '../src/game/model.js';
+
+test('bird droppings hurt only players on the landing spot who can take damage', () => {
+  const player = createPlayer();
+  const drop = { x: player.x, targetY: player.y };
+  assert.ok(BIRD_DROP_DAMAGE > 0);
+  assert.equal(birdDropHitsPlayer(drop, player), true);
+  player.x += 22;
+  assert.equal(birdDropHitsPlayer(drop, player), false);
+  player.x = drop.x;
+  player.z = 25;
+  assert.equal(birdDropHitsPlayer(drop, player), false);
+  player.z = 0;
+  player.inv = 1;
+  assert.equal(birdDropHitsPlayer(drop, player), false);
+});
+
+test('the starting Rotonde can be walked around from the spawn point', () => {
+  const rotonde = walkableFountains.find(fountain => fountain.kind === 'rotonde');
+  const player = createPlayer();
+  assert.ok(canStandAt(player.x, player.y));
+  assert.equal(canStandAt(rotonde.x, rotonde.y), false);
+  assert.ok(canStandAt(rotonde.x, 325));
+  assert.ok(canStandAt(rotonde.x, 455));
+  moveAroundFountains(player, 0, 52);
+  moveAroundFountains(player, rotonde.x - player.x + 120, 0);
+  assert.ok(player.x > rotonde.x + rotonde.rx);
+});
+
+test('street fountains block the basin but leave routes on both sides', () => {
+  assert.equal(streetFountains.length, 2);
+  for (const fountain of streetFountains) {
+    assert.equal(canStandAt(fountain.x, fountain.y), false);
+    assert.equal(canStandAt(fountain.x, 325), true);
+    assert.equal(canStandAt(fountain.x, 455), true);
+    const walker = { x: fountain.x - 80, y: fountain.y };
+    moveAroundFountains(walker, 30, 0);
+    assert.equal(walker.x, fountain.x - 80);
+    moveAroundFountains(walker, 0, 65);
+    moveAroundFountains(walker, 100, 0);
+    assert.ok(walker.x > fountain.x);
+  }
+});
 
 test('named shops occupy unique storefronts, with a double-width Cintra', () => {
   assert.equal(shops.length, 10);

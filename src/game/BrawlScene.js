@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, waves, difficulties, difficultyById, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, punchDamage, reachedFinish } from './model.js';
+import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, BIRD_DROP_DAMAGE, walkableFountains, waves, difficulties, difficultyById, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, moveAroundFountains, birdDropHitsPlayer, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
 import { MidiMusic } from './audio/MidiMusic.js';
 import { BackdropArt } from './render/BackdropArt.js';
@@ -39,6 +39,10 @@ export default class BrawlScene extends Phaser.Scene {
       hair: i % 3 === 0 ? '#3d333b' : '#655244', phase: i * 1.7,
       bag: i % 4 === 0,
     }));
+    this.diablines = [{ x: 700, y: 335, speed: -1.3 }, { x: 2200, y: 338, speed: 1.1 }];
+    this.birds = [{ x: 510, y: 145, speed: -1.8, phase: 0, cool: 70 }, { x: 1050, y: 175, speed: -2.2, phase: 2, cool: 130 }];
+    this.droppings = [];
+    this.splats = [];
     this.cameraX = 0;
     this.score = 0;
     this.wave = 0;
@@ -76,6 +80,9 @@ export default class BrawlScene extends Phaser.Scene {
     this.enemies = []; this.shots = []; this.particles = []; this.popups = [];
     this.calissons = createCalissons();
     this.beers = createBeers();
+    this.droppings = []; this.splats = [];
+    this.birds[0].x = 510; this.birds[0].cool = 70;
+    this.birds[1].x = 1050; this.birds[1].cool = 130;
     this.cameraX = 0; this.score = 0; this.wave = 0; this.waveActive = false;
     this.flash = 0; this.shake = 0; this.tick = 0; this.victoryTime = 0; this.announcement = ''; this.announceTime = 0;
     this.mode = 'playing';
@@ -177,6 +184,15 @@ export default class BrawlScene extends Phaser.Scene {
       if (person.x > WORLD + 100) person.x = -100;
       if (person.x < -100) person.x = WORLD + 100;
     }
+    for (const bus of this.diablines) {
+      bus.x += bus.speed * dt;
+      if (bus.x < -100) bus.x = WORLD + 100;
+      if (bus.x > WORLD + 100) bus.x = -100;
+    }
+    for (const bird of this.birds) {
+      bird.x += bird.speed * dt;
+      if (bird.x < this.cameraX - 80) bird.x = this.cameraX + WIDTH + 80;
+    }
     if (this.mode === 'playing') this.updateGame(dt);
     this.renderGame();
   }
@@ -194,14 +210,40 @@ export default class BrawlScene extends Phaser.Scene {
     let { x: dx, y: dy } = this.controls.direction();
     if (dx && dy) { dx *= .707; dy *= .707; }
     const speed = playerMoveSpeed(p);
-    p.x = clamp(p.x + dx * speed * dt, 42, WORLD - 42);
-    p.y = clamp(p.y + dy * speed * .67 * dt, 325, 455);
+    const oldPlayerX = p.x, oldPlayerY = p.y;
+    moveAroundFountains(p, dx * speed * dt, dy * speed * .67 * dt);
+    p.walking = p.x !== oldPlayerX || p.y !== oldPlayerY;
     if (dx) p.face = Math.sign(dx);
     if (dx || dy) p.step += dt * .22;
     if (p.z > 0 || p.vz > 0) {
       p.z += p.vz * dt; p.vz -= .62 * dt;
       if (p.z < 0) { p.z = 0; p.vz = 0; this.soundEffect(100, .07, 'triangle', .03); }
     }
+    for (const bird of this.birds) {
+      bird.cool -= dt;
+      if (bird.cool <= 0 && Math.abs(bird.x - p.x) < 20) {
+        this.droppings.push({ x: bird.x, y: bird.y + 8, vy: 2, targetY: p.y });
+        bird.cool = 180;
+      }
+    }
+    for (const drop of this.droppings) {
+      drop.vy += .24 * dt;
+      drop.y += drop.vy * dt;
+      if (drop.y < drop.targetY) continue;
+      drop.landed = true;
+      this.splats.push({ x: drop.x, y: drop.targetY, life: 52 });
+      if (birdDropHitsPlayer(drop, p)) {
+        p.hp = Math.max(0, p.hp - BIRD_DROP_DAMAGE);
+        p.inv = difficultyById(this.difficultyId).playerInvulnerability;
+        this.shake = 5; this.flash = 3;
+        this.popup(p.x, p.y - 112, 'AÏE !', '#e9ead8');
+        this.soundEffect(135, .12, 'sawtooth', .06);
+        if (p.hp === 0) this.mode = 'gameover';
+      }
+    }
+    this.droppings = this.droppings.filter(drop => !drop.landed);
+    for (const splat of this.splats) splat.life -= dt;
+    this.splats = this.splats.filter(splat => splat.life > 0);
     if (discoverRevolver(p)) {
       this.burst(p.x, p.y - 48, '#ffe49c', 18);
       this.popup(p.x, p.y - 122, 'S&W 500 • 5 BALLES', '#ffe49c', 80, true);
@@ -250,21 +292,27 @@ export default class BrawlScene extends Phaser.Scene {
       const targetX = enemyTargetX(enemy, p.x);
       const pace = enemyPace(enemy);
       if (distance > 55 || (enemy.flank && enemy.x > targetX + 8)) {
-        enemy.x += Math.sign(targetX - enemy.x) * pace.speed * dt;
-        enemy.y += Math.sign(ey) * pace.speed * .55 * dt;
+        const oldX = enemy.x, oldY = enemy.y;
+        moveAroundFountains(enemy, Math.sign(targetX - enemy.x) * pace.speed * dt, Math.sign(ey) * pace.speed * .55 * dt);
+        if (enemy.x === oldX) {
+          const fountain = walkableFountains.find(item => Math.abs(enemy.x - item.x) < (item.rx ?? 70) + 10 && Math.abs(enemy.y - item.y) < 45);
+          if (fountain) moveAroundFountains(enemy, 0, Math.sign(enemy.y - fountain.y || 1) * pace.speed * dt);
+        }
+        enemy.walking = enemy.x !== oldX || enemy.y !== oldY;
         enemy.step += dt * .17;
       } else if (enemy.cool <= 0 && p.inv <= 0 && p.z < 25) {
+        enemy.walking = false;
         enemy.cool = pace.cooldown;
         enemy.strike = 14;
         p.hp -= enemy.damage;
         p.inv = difficultyById(this.difficultyId).playerInvulnerability;
-        p.x = clamp(p.x + Math.sign(ex) * 16, 42, WORLD - 42);
+        moveAroundFountains(p, Math.sign(ex) * 16, 0);
         this.shake = 8; this.flash = 5;
         this.burst(p.x, p.y - 52, '#ffb16d', 12);
         this.popup(p.x, p.y - 105, 'AÏE !', '#ff7775');
         this.soundEffect(90, .2, 'sawtooth', .08);
         if (p.hp <= 0) { p.hp = 0; this.mode = 'gameover'; this.soundEffect(130, .6, 'sawtooth', .07); }
-      }
+      } else enemy.walking = false;
       enemy.face = Math.sign(ex) || enemy.face;
     }
     this.enemies = this.enemies.filter(enemy => !enemy.dead);
@@ -400,8 +448,11 @@ export default class BrawlScene extends Phaser.Scene {
     const jitterY = this.shake > 0 ? rand(-this.shake / 2, this.shake / 2) : 0;
     this.graphics.setPosition(jitterX, jitterY);
     this.backdropArt.backdrop();
+    if (this.mode === 'title') this.backdropArt.rotonde();
     this.backdropArt.streetCellist();
     for (const person of this.pedestrians) this.backdropArt.pedestrian(person);
+    for (const bus of this.diablines) this.backdropArt.diabline(bus);
+    for (const bird of this.birds) this.backdropArt.bird(bird);
     if (this.mode !== 'title') for (const item of this.calissons) this.actorArt.calisson(item);
     if (this.mode !== 'title') for (const item of this.beers) this.actorArt.beer(item);
     if (this.wave === waves.length && this.mode === 'playing') {
@@ -413,7 +464,21 @@ export default class BrawlScene extends Phaser.Scene {
       this.actorArt.fighter({ x: 580 + this.cameraX, y: 445, z: 0, face: -1, type: 'grunt', step: this.tick * .1, hp: 4, max: 4 });
       this.overlay('AIX 4000', 'De la Rotonde au Roi René. Reprenez le cours.', 'AU COMBAT !');
     } else {
-      for (const actor of [...this.enemies, this.player].sort((a, b) => a.y - b.y)) this.actorArt.fighter(actor, actor === this.player);
+      for (const splat of this.splats) {
+        const x = splat.x - this.cameraX;
+        this.ellipse(x, splat.y, 13, 4, '#e9ead8');
+        this.ellipse(x + 5, splat.y - 2, 4, 2, '#cdd2bf');
+      }
+      for (const actor of [...this.enemies, this.player, ...walkableFountains].sort((a, b) => a.y - b.y)) {
+        if (actor.kind === 'rotonde') this.backdropArt.rotonde();
+        else if (actor.kind) this.backdropArt.streetFountain(actor);
+        else this.actorArt.fighter(actor, actor === this.player);
+      }
+      for (const drop of this.droppings) {
+        const x = drop.x - this.cameraX;
+        this.ellipse(x, drop.targetY, 8, 3, '#343d4277');
+        this.ellipse(x, drop.y, 4, 6, '#e8ead7');
+      }
       for (const shot of this.shots) this.actorArt.bullet(shot);
       for (const particle of this.particles) this.rect(particle.x - this.cameraX, particle.y, particle.size, particle.size, particle.tint);
       if (this.mode === 'playing') for (const popup of this.popups) {

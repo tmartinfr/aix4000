@@ -1,15 +1,21 @@
 export const WIDTH = 960;
 export const HEIGHT = 540;
 export const WORLD = 3060;
-export const ROTONDE_X = 115;
+export const ROTONDE_X = 250;
 export const ROI_RENE_X = 2445;
 export const FINISH_X = 2820;
+export const streetFountains = [
+  { x: 880, y: 390, kind: 'moss' },
+  { x: 1720, y: 390, kind: 'stone' },
+];
+export const walkableFountains = [{ x: ROTONDE_X, y: 390, rx: 115, ry: 38, kind: 'rotonde' }, ...streetFountains];
 export const BEER_SLOW_FRAMES = 480;
 export const PLAYER_HIT_INVULNERABILITY = 50;
 export const ENEMY_HIT_STUN = 12;
 export const ENEMY_FINISHER_STUN = 20;
 export const REVOLVER_ROUNDS = 5;
 export const REVOLVER_DAMAGE = 5;
+export const BIRD_DROP_DAMAGE = 8;
 
 export const waves = [
   { x: 530, foes: [['grunt', 376], ['grunt', 422], ['fast', 345]] },
@@ -52,9 +58,24 @@ export const facadeWidth = (index, span = 1) => span > 1 ? span * 139 - 2 : 137 
 export const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 export const rand = (low, high) => low + Math.random() * (high - low);
 
+export function canStandAt(x, y) {
+  return walkableFountains.every(fountain => {
+    const dx = (x - fountain.x) / (fountain.rx ?? 70);
+    const dy = (y - fountain.y) / (fountain.ry ?? 38);
+    return dx * dx + dy * dy >= 1;
+  });
+}
+
+export function moveAroundFountains(actor, dx, dy) {
+  const nextX = clamp(actor.x + dx, 42, WORLD - 42);
+  const nextY = clamp(actor.y + dy, 325, 455);
+  if (canStandAt(nextX, actor.y)) actor.x = nextX;
+  if (canStandAt(actor.x, nextY)) actor.y = nextY;
+}
+
 export function createPlayer(difficultyId = 'normal') {
   const hp = difficultyById(difficultyId).playerHp;
-  return { x: 170, y: 403, z: 0, vz: 0, hp, max: hp, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, revolverFound: false, revolverAmmo: 0, gunFlash: 0, inv: 0, step: 0 };
+  return { x: 90, y: 403, z: 0, vz: 0, hp, max: hp, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, revolverFound: false, revolverAmmo: 0, gunFlash: 0, inv: 0, step: 0 };
 }
 
 export function discoverRevolver(player) {
@@ -120,6 +141,11 @@ export function collectBeer(player, item) {
   item.active = false;
   player.slowTime = BEER_SLOW_FRAMES;
   return true;
+}
+
+export function birdDropHitsPlayer(drop, player) {
+  return player.inv <= 0 && player.z < 25 &&
+    Math.abs(drop.x - player.x) < 21 && Math.abs(drop.targetY - player.y) < 20;
 }
 
 export function playerMoveSpeed(player) {

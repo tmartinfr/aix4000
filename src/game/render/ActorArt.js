@@ -50,6 +50,7 @@ export class ActorArt extends SceneArt {
     const boss = actor.type === 'boss', fast = actor.type === 'fast', lady = actor.type === 'lady';
     const enraged = !hero && isEnraged(actor);
     const face = actor.face || 1, step = Math.sin(actor.step || 0) * 3;
+    const armSwing = actor.walking ? Math.round(Math.sin(actor.step || 0) * 7) : 0;
     this.ellipse(x, y + 3, boss ? 38 : 29, 8, '#10172499');
     if (enraged) this.ellipse(x, y - z - 52, boss ? 42 : 34, 57, '#ff615533');
     if (hero && actor.inv > 0 && Math.floor(this.tick / 4) % 2 === 0) return;
@@ -68,10 +69,10 @@ export class ActorArt extends SceneArt {
       part(-26, -27, 52, 7, '#755473');
       part(-21, -84, 42, 38, jacket);
       part(-15, -79, 30, 30, '#b48ba6');
-      part(-29, -79, 10, 33, jacket);
-      part(-29, -49, 10, 10, skinTone);
-      part(19, -79, striking ? 34 : 10, 13, jacket);
-      part(striking ? 45 : 21, -66, 10, 19, skinTone);
+      part(-29, -79 + armSwing, 10, 33, jacket);
+      part(-29, -49 + armSwing, 10, 10, skinTone);
+      part(19, -79 - (striking ? 0 : armSwing), striking ? 34 : 10, 13, jacket);
+      part(striking ? 45 : 21, -66 - (striking ? 0 : armSwing), 10, 19, skinTone);
       part(-16, -113, 32, 34, '#b8b4b1');
       part(-12, -108, 24, 28, skinTone);
       part(-18, -113, 36, 10, '#c7c1bd');
@@ -85,9 +86,10 @@ export class ActorArt extends SceneArt {
       part(-1, -96, 3, 2, '#4d3e48');
       for (let i = 0; i < 5; i++) part(-9 + i * 4, -81 + (i % 2), 3, 3, '#f2e7d0');
       const bagX = striking ? 43 : 24;
-      part(bagX + 3, -54, 15, 5, '#8e6176');
-      part(bagX, -49, 21, 20, '#693e59');
-      part(bagX + 4, -43, 13, 3, '#b68c9e');
+      const bagSwing = striking ? 0 : -armSwing;
+      part(bagX + 3, -54 + bagSwing, 15, 5, '#8e6176');
+      part(bagX, -49 + bagSwing, 21, 20, '#693e59');
+      part(bagX + 4, -43 + bagSwing, 13, 3, '#b68c9e');
       if (actor.hp > 0 && actor.hp < actor.max) {
         this.rect(x - 22, y - z - 140, 44, 5, '#162033');
         this.rect(x - 22, y - z - 140, 44 * actor.hp / actor.max, 5, enraged ? '#ff746e' : '#e5a2c6');
@@ -104,7 +106,7 @@ export class ActorArt extends SceneArt {
     part(-21 + step, -6, 20, 7, '#121a2b'); part(4 - step, -6, 20, 7, '#121a2b');
     part(-22, -81, boss ? 48 : 44, 49, dark); part(-17, -78, boss ? 38 : 34, 42, coat);
     part(-18, -39, 36, 6, '#242a3e'); part(0, -39, 8, 5, hero ? '#ffdb6c' : '#b9b9ad');
-    part(-29, -77, 11, 34, coat); part(-29, -47, 12, 12, skin);
+    part(-29, -77 + armSwing, 11, 34, coat); part(-29, -47 + armSwing, 12, 12, skin);
     const punching = hero && actor.attack > 0;
     const armed = hero && (actor.revolverAmmo > 0 || actor.gunFlash > 0);
     if (punching && !actor.gunFlash) {
@@ -120,8 +122,9 @@ export class ActorArt extends SceneArt {
       part(fistX + 3, -64, 11, 6, '#bd8065');
       part(fistX + 4, -64, 9, 3, skin);
     } else {
-      part(18, -76, armed ? 48 : 11, 13, coat);
-      part(armed ? 59 : 18, -64, 12, armed ? 14 : 22, skin);
+      const frontSwing = armed ? 0 : -armSwing;
+      part(18, -76 + frontSwing, armed ? 48 : 11, 13, coat);
+      part(armed ? 59 : 18, -64 + frontSwing, 12, armed ? 14 : 22, skin);
     }
     part(-16, -110, 32, 31, skin); part(-18, -112, 36, 10, hero ? '#20283d' : '#272131');
     part(-16, -103, 8, 8, hero ? '#ffcf54' : '#302634');
