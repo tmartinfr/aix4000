@@ -13,6 +13,8 @@ npm run dev
 
 Open the address printed by Vite. Use **WASD** or **arrow keys** to move, **J** or **Space** to punch, and **K** to jump. Three quick punches make a heavier finishing hit. Pick up the single glowing Calisson behind the final wave to restore 25 health and strengthen punches for 10 seconds. Beers along the route slow your movement for eight seconds; the HUD shows when the effect wears off. Watch for the elegant older ladies with handbag strikes in the later waves. Touch controls appear on smaller or touch screens.
 
+Choose one of four difficulty levels on the title screen with **1–4** or by touching a level: Facile, Normal, Difficile, or Extrême. Normal keeps the original balance. Higher levels add enemies and increase their health, speed, damage, and attack frequency; Extrême also starts you with only 70 health. The selected level stays active when you retry.
+
 Later waves have more enemies. Some circle behind you, and wounded enemies turn red, move faster, and attack more often. Keep moving and use jumps to avoid their attacks.
 
 The supplied *Place au soleil* MIDI plays when you start the game. Press **M** or use the **Music** button to mute or play it.

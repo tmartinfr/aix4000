@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, PLAYER_HIT_INVULNERABILITY, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, waves, enemyTypes, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, punchDamage, reachedFinish } from './model.js';
+import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, waves, difficulties, difficultyById, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
 import { MidiMusic } from './audio/MidiMusic.js';
 import { BackdropArt } from './render/BackdropArt.js';
@@ -23,6 +23,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.actorArt = new ActorArt(this);
     this.audio = new MidiMusic();
     this.mode = 'title';
+    this.difficultyId = 'normal';
     this.player = null;
     this.enemies = [];
     this.shots = [];
@@ -71,7 +72,7 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   startGame() {
-    this.player = createPlayer();
+    this.player = createPlayer(this.difficultyId);
     this.enemies = []; this.shots = []; this.particles = []; this.popups = [];
     this.calissons = createCalissons();
     this.beers = createBeers();
@@ -81,11 +82,24 @@ export default class BrawlScene extends Phaser.Scene {
     this.audio.startMusic();
   }
 
+  selectDifficulty(index) {
+    if (this.mode === 'playing' || index < 0 || index >= difficulties.length) return;
+    this.difficultyId = difficulties[index].id;
+  }
+
+  selectDifficultyAt(x, y) {
+    if (this.mode === 'playing' || y < 316 || y > 354) return false;
+    const index = Math.floor((x - 176) / 152);
+    if (index < 0 || index >= difficulties.length || x > 176 + index * 152 + 142) return false;
+    this.selectDifficulty(index);
+    return true;
+  }
+
   spawnWave() {
     const data = waves[this.wave];
     if (!data) return;
     this.waveActive = true;
-    this.enemies = createWaveEnemies(this.wave, this.cameraX);
+    this.enemies = createWaveEnemies(this.wave, this.cameraX, this.difficultyId);
     this.announcement = this.wave === 2 ? 'VAGUE FINALE' : `VAGUE ${this.wave + 1}`;
     this.announceTime = 110;
     this.soundEffect(300, .25, 'sawtooth', .045);
@@ -242,8 +256,8 @@ export default class BrawlScene extends Phaser.Scene {
       } else if (enemy.cool <= 0 && p.inv <= 0 && p.z < 25) {
         enemy.cool = pace.cooldown;
         enemy.strike = 14;
-        p.hp -= enemyTypes[enemy.type].damage;
-        p.inv = PLAYER_HIT_INVULNERABILITY;
+        p.hp -= enemy.damage;
+        p.inv = difficultyById(this.difficultyId).playerInvulnerability;
         p.x = clamp(p.x + Math.sign(ex) * 16, 42, WORLD - 42);
         this.shake = 8; this.flash = 5;
         this.burst(p.x, p.y - 52, '#ffb16d', 12);
@@ -315,7 +329,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.text(24, 19, 'JOUEUR 1', 18, '#ffcf54', 'left');
     this.rect(24, 33, 206, 17, '#263247');
     this.rect(27, 36, 200 * p.hp / p.max, 11, p.hp < 30 ? '#ee6668' : '#61d6d6');
-    this.text(239, 42, `${Math.ceil(p.hp)} / 100`, 12, '#c9d5e0', 'left');
+    this.text(239, 42, `${Math.ceil(p.hp)} / ${p.max}`, 12, '#c9d5e0', 'left');
     this.text(WIDTH - 24, 17, 'SCORE', 17, '#ffcf54', 'right');
     this.text(WIDTH - 24, 43, String(this.score).padStart(6, '0'), 25, '#f6f2e7', 'right');
     if (p.revolverAmmo > 0 || p.gunFlash > 0) this.text(WIDTH - 24, 82, `S&W 500   ${p.revolverAmmo} / ${REVOLVER_ROUNDS}`, 16, '#ffe49c', 'right');
@@ -332,6 +346,7 @@ export default class BrawlScene extends Phaser.Scene {
     }
     if (this.wave <= waves.length) {
       this.text(WIDTH / 2, 22, this.wave === waves.length ? 'DÉPASSEZ LE ROI RENÉ' : `VAGUE ${this.wave + 1} / 3`, 15, '#e4e6df');
+      this.text(WIDTH / 2, 57, difficultyById(this.difficultyId).label, 11, '#b8c5d5');
       this.rect(WIDTH / 2 - 78, 39, 156, 5, '#2c3b50');
       const previous = this.wave ? waves[this.wave - 1].x : 0;
       const destination = this.wave === waves.length ? FINISH_X : waves[this.wave].x;
@@ -356,15 +371,22 @@ export default class BrawlScene extends Phaser.Scene {
     this.rect(125, 94, 710, 3, '#5e7691'); this.rect(125, 434, 710, 3, '#5e7691');
     this.rect(125, 94, 3, 343, '#5e7691'); this.rect(832, 94, 3, 343, '#5e7691');
     this.rect(128, 97, 704, 7, dead ? '#ef7974' : '#ffcf54');
-    this.text(480, 165, title, 62, dead ? '#ef7974' : '#ffcf54');
-    this.text(480, 222, subtitle, 17, '#f5f2e8');
+    this.text(480, 145, title, 57, dead ? '#ef7974' : '#ffcf54');
+    this.text(480, 207, subtitle, 17, '#f5f2e8');
     if (this.mode === 'title') {
-      this.text(480, 278, 'BOUGER  WASD / FLÈCHES     •     FRAPPER  J / ESPACE     •     SAUTER  K', 14, '#a5b7ca');
-      this.text(480, 309, 'Enchaînez trois coups pour une frappe puissante.', 15, '#a5b7ca');
-    } else this.text(480, 283, `SCORE FINAL  ${String(this.score).padStart(6, '0')}`, 19, '#b8c5d5');
+      this.text(480, 252, 'BOUGER  WASD / FLÈCHES     •     FRAPPER  J / ESPACE     •     SAUTER  K', 14, '#a5b7ca');
+      this.text(480, 279, 'Enchaînez trois coups pour une frappe puissante.', 15, '#a5b7ca');
+    } else this.text(480, 265, `SCORE FINAL  ${String(this.score).padStart(6, '0')}`, 19, '#b8c5d5');
+    this.text(480, 301, 'DIFFICULTÉ  •  TOUCHER OU UTILISER 1–4', 12, '#a5b7ca');
+    for (let index = 0; index < difficulties.length; index++) {
+      const selected = this.difficultyId === difficulties[index].id;
+      const x = 176 + index * 152;
+      this.rect(x, 316, 142, 38, selected ? '#ffcf54' : '#34455d');
+      this.text(x + 71, 335, `${index + 1} ${difficulties[index].label}`, 16, selected ? '#172033' : '#e5e9ef');
+    }
     if (this.mode === 'win') this.actorArt.sophieClapping();
-    this.rect(327, 345, 306, 55, dead ? '#d66568' : '#ffcf54');
-    this.text(480, 372, button, 26, '#172033');
+    this.rect(327, 365, 306, 43, dead ? '#d66568' : '#ffcf54');
+    this.text(480, 386, button, 24, '#172033');
     this.text(480, 415, 'Appuyez sur ENTRÉE / J ou touchez pour jouer', 12, '#8fa1ba');
     this.overlaying = false;
     this.graphics = worldGraphics;

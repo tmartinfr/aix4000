@@ -13,6 +13,12 @@ export class GameInput {
   bind() {
     const { scene, held } = this;
     scene.input.keyboard.on('keydown', (event) => {
+      const difficultyKey = /^(?:Digit|Numpad)([1-4])$/.exec(event.code);
+      if (difficultyKey && scene.mode !== 'playing') {
+        event.preventDefault();
+        scene.selectDifficulty(Number(difficultyKey[1]) - 1);
+        return;
+      }
       const key = keyMap[event.code];
       if (!key) return;
       event.preventDefault();
@@ -28,7 +34,9 @@ export class GameInput {
       if (key) held.delete(key);
     });
     window.addEventListener('blur', () => held.clear());
-    scene.input.on('pointerdown', () => { if (scene.mode !== 'playing') scene.startGame(); });
+    scene.input.on('pointerdown', (pointer) => {
+      if (scene.mode !== 'playing' && !scene.selectDifficultyAt(pointer.x, pointer.y)) scene.startGame();
+    });
     document.getElementById('music-toggle').addEventListener('click', () => scene.toggleMusic());
 
     for (const button of document.querySelectorAll('.touch button')) {

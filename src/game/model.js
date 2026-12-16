@@ -24,6 +24,15 @@ export const enemyTypes = {
   boss: { hp: 15, speed: 1.5, damage: 19, cooldown: 95 },
 };
 
+export const difficulties = [
+  { id: 'easy', label: 'FACILE', playerHp: 120, enemyHp: .8, enemySpeed: .85, enemyDamage: .7, enemyCooldown: 1.25, playerInvulnerability: 60, extraFoes: [[], [], []] },
+  { id: 'normal', label: 'NORMAL', playerHp: 100, enemyHp: 1, enemySpeed: 1, enemyDamage: 1, enemyCooldown: 1, playerInvulnerability: PLAYER_HIT_INVULNERABILITY, extraFoes: [[], [], []] },
+  { id: 'hard', label: 'DIFFICILE', playerHp: 90, enemyHp: 1.25, enemySpeed: 1.12, enemyDamage: 1.3, enemyCooldown: .8, playerInvulnerability: 44, extraFoes: [[['fast', 390]], [['lady', 390]], [['fast', 440]]] },
+  { id: 'extreme', label: 'EXTRÊME', playerHp: 70, enemyHp: 1.6, enemySpeed: 1.3, enemyDamage: 1.8, enemyCooldown: .6, playerInvulnerability: 34, extraFoes: [[['fast', 390], ['grunt', 440], ['lady', 350]], [['lady', 390], ['fast', 445], ['grunt', 335]], [['fast', 440], ['lady', 385], ['boss', 350]]] },
+];
+
+export const difficultyById = id => difficulties.find(difficulty => difficulty.id === id) ?? difficulties[1];
+
 export const shops = [
   { facade: 2, name: 'APPLE STORE', kind: 'apple' },
   { facade: 3, name: 'MONOPRIX', kind: 'grocery' },
@@ -43,8 +52,9 @@ export const facadeWidth = (index, span = 1) => span > 1 ? span * 139 - 2 : 137 
 export const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 export const rand = (low, high) => low + Math.random() * (high - low);
 
-export function createPlayer() {
-  return { x: 170, y: 403, z: 0, vz: 0, hp: 100, max: 100, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, revolverFound: false, revolverAmmo: 0, gunFlash: 0, inv: 0, step: 0 };
+export function createPlayer(difficultyId = 'normal') {
+  const hp = difficultyById(difficultyId).playerHp;
+  return { x: 170, y: 403, z: 0, vz: 0, hp, max: hp, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, revolverFound: false, revolverAmmo: 0, gunFlash: 0, inv: 0, step: 0 };
 }
 
 export function discoverRevolver(player) {
@@ -70,11 +80,13 @@ export function createBeers() {
   return [{ x: 900, y: 448, active: true }, { x: 2160, y: 350, active: true }];
 }
 
-export function createWaveEnemies(waveIndex, cameraX) {
-  return waves[waveIndex].foes.map(([type, y], i) => {
-    const x = cameraX + WIDTH + 55 + i * 25;
-    const hp = enemyTypes[type].hp;
-    return { type, x, y, z: 0, hp, max: hp, face: -1, flank: i === 1 || i === 4, hit: 0, stun: 0, strike: 0, cool: 35 + i * 15, step: rand(0, 6), dead: false };
+export function createWaveEnemies(waveIndex, cameraX, difficultyId = 'normal') {
+  const difficulty = difficultyById(difficultyId);
+  return [...waves[waveIndex].foes, ...difficulty.extraFoes[waveIndex]].map(([type, y], i) => {
+    const x = cameraX + WIDTH + 55 + Math.min(i, 4) * 25 - Math.max(0, i - 4) * 10;
+    const stats = enemyTypes[type];
+    const hp = Math.ceil(stats.hp * difficulty.enemyHp);
+    return { type, x, y, z: 0, hp, max: hp, damage: Math.ceil(stats.damage * difficulty.enemyDamage), speedMultiplier: difficulty.enemySpeed, cooldownMultiplier: difficulty.enemyCooldown, face: -1, flank: i === 1 || i === 4 || (i >= waves[waveIndex].foes.length && i % 2 === 0), hit: 0, stun: 0, strike: 0, cool: 35 + i * 15, step: rand(0, 6), dead: false };
   });
 }
 
@@ -88,9 +100,11 @@ export function isEnraged(enemy) {
 
 export function enemyPace(enemy) {
   const stats = enemyTypes[enemy.type];
+  const speed = stats.speed * (enemy.speedMultiplier ?? 1);
+  const cooldown = stats.cooldown * (enemy.cooldownMultiplier ?? 1);
   return isEnraged(enemy)
-    ? { speed: stats.speed * 1.3, cooldown: stats.cooldown * .65 }
-    : { speed: stats.speed, cooldown: stats.cooldown };
+    ? { speed: speed * 1.3, cooldown: cooldown * .65 }
+    : { speed, cooldown };
 }
 
 export function collectCalisson(player, item) {

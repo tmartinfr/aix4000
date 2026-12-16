@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEER_SLOW_FRAMES, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, waves } from '../src/game/model.js';
+import { BEER_SLOW_FRAMES, ENEMY_FINISHER_STUN, ENEMY_HIT_STUN, PLAYER_HIT_INVULNERABILITY, REVOLVER_DAMAGE, REVOLVER_ROUNDS, createBeers, createCalissons, createPlayer, createWaveEnemies, collectBeer, collectCalisson, difficulties, discoverRevolver, enemyPace, enemyTargetX, enemyTypes, facadeWidth, facadeX, FINISH_X, ROI_RENE_X, WIDTH, WORLD, isEnraged, playerMoveSpeed, punchDamage, reachedFinish, shops, spendRevolverRound, waves } from '../src/game/model.js';
 
 test('named shops occupy unique storefronts, with a double-width Cintra', () => {
   assert.equal(shops.length, 10);
@@ -120,4 +120,23 @@ test('wounded enemies become faster and attack more often', () => {
   assert.ok(enemyPace(boss).cooldown < normal.cooldown);
   boss.hp = 0;
   assert.equal(isEnraged(boss), false);
+});
+
+test('four difficulties scale each wave from easy to extreme', () => {
+  assert.deepEqual(difficulties.map(difficulty => difficulty.id), ['easy', 'normal', 'hard', 'extreme']);
+  const players = difficulties.map(difficulty => createPlayer(difficulty.id));
+  assert.deepEqual(players.map(player => player.hp), [120, 100, 90, 70]);
+  for (let wave = 0; wave < waves.length; wave++) {
+    const groups = difficulties.map(difficulty => createWaveEnemies(wave, 0, difficulty.id));
+    for (let index = 1; index < groups.length; index++) {
+      assert.ok(groups[index].length >= groups[index - 1].length);
+      assert.ok(groups[index][0].hp >= groups[index - 1][0].hp);
+      assert.ok(groups[index][0].damage >= groups[index - 1][0].damage);
+      assert.ok(enemyPace(groups[index][0]).speed >= enemyPace(groups[index - 1][0]).speed);
+      assert.ok(enemyPace(groups[index][0]).cooldown <= enemyPace(groups[index - 1][0]).cooldown);
+    }
+    assert.ok(groups[3].length >= groups[1].length + 3);
+    if (wave === 2) assert.ok(Math.max(...groups[3].map(enemy => enemy.x)) < createCalissons()[0].x);
+  }
+  assert.ok(difficulties[3].playerInvulnerability < PLAYER_HIT_INVULNERABILITY);
 });
