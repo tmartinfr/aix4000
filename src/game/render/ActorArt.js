@@ -45,17 +45,48 @@ export class ActorArt extends SceneArt {
     this.rect(x + 27, y - 21 - sparkle, 3, 3, '#ffffff');
   }
 
+  heroHead(part, variant, skin) {
+    part(-16, -110, 32, 31, skin);
+    if (variant !== 'jo' && variant !== 'tom') part(-18, -112, 36, 10, '#20283d');
+    if (variant === 'john') {
+      part(-17, -102, 34, 13, '#1c3547');
+      part(-13, -100, 26, 9, '#94d0d4');
+      part(19, -112, 4, 33, '#f3bb64');
+    }
+    if (variant === 'cedric') {
+      part(-20, -115, 40, 13, '#2f6d54');
+      part(-15, -124, 30, 12, '#4d9870');
+      part(-4, -129, 8, 6, '#a8cf8b');
+      part(-18, -107, 6, 8, '#5e4545');
+    }
+    if (variant === 'thomas') part(-16, -108, 32, 7, '#473d3a');
+    if (variant !== 'jo' && variant !== 'tom') part(-16, -103, 8, 8, variant === 'john' ? '#1c3547' : variant === 'cedric' ? '#2f6d54' : '#473d3a');
+    part(1, -96, 5, 4, '#273043');
+    part(14, -94, 6, 6, skin);
+    if (variant === 'tom') { part(4, -88, 11, 3, '#4b302b'); part(6, -85, 7, 2, '#4b302b'); }
+  }
+
+  portrait(characterId, x, y) {
+    const graphics = this.scene.graphics;
+    const cedric = characterId === 'cedric';
+    const scale = cedric ? .8 : 1;
+    graphics.save().translateCanvas(x, y + (cedric ? 18 : 11)).scaleCanvas(scale, scale);
+    const part = (left, top, width, height, tint) => this.rect(left, top + 110, width, height, tint);
+    this.heroHead(part, characterId, '#dfb28d');
+    graphics.restore();
+  }
+
   fighter(actor, hero = false) {
     const x = actor.x - this.cameraX, y = actor.y, z = actor.z || 0;
     const heroVariant = hero ? actor.characterId || 'john' : null;
     const dancing = heroVariant === 'cedric';
-    const boss = actor.type === 'boss', fast = actor.type === 'fast', lady = actor.type === 'lady', student = actor.type === 'student';
+    const boss = actor.type === 'boss', tycoon = actor.type === 'tycoon', fast = actor.type === 'fast', lady = actor.type === 'lady', student = actor.type === 'student';
+    const large = boss || tycoon;
     const enraged = !hero && isEnraged(actor);
     const face = actor.face || 1, step = Math.sin((actor.step || 0) + (dancing ? this.tick * .18 : 0)) * 3;
     const armSwing = dancing ? Math.round(Math.sin(this.tick * .22) * 9) : actor.walking ? Math.round(Math.sin(actor.step || 0) * 7) : 0;
-    this.ellipse(x, y + 3, boss ? 38 : 29, 8, '#10172499');
-    if (enraged) this.ellipse(x, y - z - 52, boss ? 42 : 34, 57, '#ff615533');
-    if (hero && actor.inv > 0 && Math.floor(this.tick / 4) % 2 === 0) return;
+    this.ellipse(x, y + 3, large ? 38 : 29, 8, '#72766c');
+    if (enraged) this.ellipse(x, y - z - 52, large ? 42 : 34, 57, '#ff615533');
     if (hero && actor.powerTime > 0) this.ellipse(x, y - (actor.z || 0) - 53, 38, 63, '#ffe79a33');
     const part = (left, top, width, height, tint) => this.rect(x + (face === 1 ? left : -left - width), y - z + top, width, height, tint);
     if (lady) {
@@ -98,9 +129,9 @@ export class ActorArt extends SceneArt {
       }
       return;
     }
-    const skin = hero ? '#dfb28d' : boss ? '#b8856b' : fast ? '#d59b83' : student ? '#d1a283' : '#c49880';
-    let coat = heroVariant === 'john' ? '#3d92a8' : heroVariant === 'cedric' ? '#cb715f' : heroVariant === 'thomas' ? '#66746d' : boss ? '#a5568b' : fast ? '#eea34d' : student ? '#677da2' : '#bb626e';
-    let dark = heroVariant === 'john' ? '#234e6b' : heroVariant === 'cedric' ? '#803f56' : heroVariant === 'thomas' ? '#3e4b54' : boss ? '#663c6b' : fast ? '#aa6436' : student ? '#384d70' : '#783d51';
+    const skin = hero ? '#dfb28d' : boss ? '#b8856b' : tycoon ? '#d7a47d' : fast ? '#d59b83' : student ? '#d1a283' : '#c49880';
+    let coat = heroVariant === 'john' ? '#3d92a8' : heroVariant === 'cedric' ? '#cb715f' : heroVariant === 'thomas' ? '#66746d' : heroVariant === 'jo' ? '#e5e9e4' : heroVariant === 'tom' ? '#4d7563' : boss ? '#a5568b' : tycoon ? '#225950' : fast ? '#eea34d' : student ? '#677da2' : '#bb626e';
+    let dark = heroVariant === 'john' ? '#234e6b' : heroVariant === 'cedric' ? '#803f56' : heroVariant === 'thomas' ? '#3e4b54' : heroVariant === 'jo' ? '#8499a3' : heroVariant === 'tom' ? '#324e48' : boss ? '#663c6b' : tycoon ? '#173a38' : fast ? '#aa6436' : student ? '#384d70' : '#783d51';
     if (enraged) { coat = '#d55b54'; dark = '#78383d'; }
     if (actor.hit > 0) { coat = '#fff6d8'; dark = '#e1b45e'; }
     if (student) {
@@ -112,11 +143,28 @@ export class ActorArt extends SceneArt {
       part(-31, -82, 12, 49, '#465866');
       part(-29, -79, 8, 41, '#b7c8c0');
     }
-    part(-18 + step, -33, 14, 30, hero ? '#263c65' : '#29384e');
-    part(5 - step, -33, 14, 30, hero ? '#25395e' : '#2c364d');
-    part(-21 + step, -6, 20, 7, '#121a2b'); part(4 - step, -6, 20, 7, '#121a2b');
-    part(-22, -81, boss ? 48 : 44, 49, dark); part(-17, -78, boss ? 38 : 34, 42, coat);
-    part(-18, -39, 36, 6, '#242a3e'); part(0, -39, 8, 5, hero ? '#ffdb6c' : '#b9b9ad');
+    part(-18 + step, -33, 14, 30, heroVariant === 'thomas' ? skin : heroVariant === 'jo' ? '#e5e9e4' : hero ? '#263c65' : '#29384e');
+    part(5 - step, -33, 14, 30, heroVariant === 'thomas' ? skin : heroVariant === 'jo' ? '#d6ded9' : hero ? '#25395e' : '#2c364d');
+    part(-21 + step, -6, 20, 7, heroVariant === 'jo' ? '#bfcfca' : '#121a2b');
+    part(4 - step, -6, 20, 7, heroVariant === 'jo' ? '#bfcfca' : '#121a2b');
+    if (heroVariant === 'tom') {
+      part(-21 + step, -7, 20, 8, '#75d867');
+      part(4 - step, -7, 20, 8, '#75d867');
+      part(-17 + step, -6, 12, 3, '#d6f1a4');
+      part(8 - step, -6, 12, 3, '#d6f1a4');
+    }
+    part(-22, -81, large ? 48 : 44, 49, dark); part(-17, -78, large ? 38 : 34, 42, coat);
+    if (heroVariant === 'thomas') {
+      part(-21 + step, -38, 19, 16, '#3e4b54');
+      part(2 - step, -38, 19, 16, '#3e4b54');
+      part(-21 + step, -24, 19, 3, '#65746e');
+      part(2 - step, -24, 19, 3, '#65746e');
+    }
+    if (heroVariant === 'jo') part(-18, -39, 36, 6, '#f4f3ea');
+    else if (heroVariant !== 'thomas') {
+      part(-18, -39, 36, 6, '#242a3e');
+      part(0, -39, 8, 5, hero ? '#ffdb6c' : '#b9b9ad');
+    }
     part(-29, -77 + armSwing, heroVariant === 'thomas' ? 16 : 11, 34, heroVariant === 'thomas' ? skin : coat);
     part(-29, -47 + armSwing, heroVariant === 'thomas' ? 16 : 12, 12, skin);
     const punching = hero && actor.attack > 0;
@@ -135,28 +183,44 @@ export class ActorArt extends SceneArt {
       part(fistX + 4, -64, 9, 3, skin);
     } else {
       const frontSwing = armed ? 0 : -armSwing;
-      part(18, -76 + frontSwing, armed ? 48 : heroVariant === 'thomas' ? 17 : 11, heroVariant === 'thomas' ? 18 : 13, heroVariant === 'thomas' ? skin : coat);
-      part(armed ? 59 : 18, -64 + frontSwing, 12, armed ? 14 : 22, skin);
+      if (heroVariant === 'jo' && !armed) {
+        part(18, -76 + frontSwing, 11, 34, coat);
+        part(18, -44 + frontSwing, 12, 8, skin);
+      } else {
+        part(18, -76 + frontSwing, armed ? 48 : heroVariant === 'thomas' ? 17 : 11, heroVariant === 'thomas' ? 18 : 13, heroVariant === 'thomas' ? skin : coat);
+        part(armed ? 59 : 18, -64 + frontSwing, 12, armed ? 14 : 22, skin);
+      }
     }
-    part(-16, -110, 32, 31, skin); part(-18, -112, 36, 10, hero ? '#20283d' : '#272131');
-    if (heroVariant === 'john') {
-      part(-17, -102, 34, 13, '#1c3547');
-      part(-13, -100, 26, 9, '#94d0d4');
-      part(19, -112, 4, 33, '#f3bb64');
-      part(-18, -78, 36, 5, '#a8d1c9');
-    }
-    if (heroVariant === 'cedric') {
-      part(-20, -115, 40, 13, '#a9434d');
-      part(-15, -124, 30, 12, '#d26b61');
-      part(-4, -129, 8, 6, '#f2d394');
-      part(-18, -107, 6, 8, '#5e4545');
-    }
+    if (hero) this.heroHead(part, heroVariant, skin);
+    else { part(-16, -110, 32, 31, skin); part(-18, -112, 36, 10, '#272131'); }
+    if (heroVariant === 'john') part(-18, -78, 36, 5, '#a8d1c9');
     if (heroVariant === 'thomas') {
       part(-23, -83, 7, 33, skin);
       part(16, -83, 7, 33, skin);
-      part(-16, -108, 32, 7, '#473d3a');
       part(-25, -69, 8, 4, '#a96f58');
       part(18, -69, 8, 4, '#a96f58');
+    }
+    if (heroVariant === 'jo') {
+      part(-15, -79, 30, 39, '#f4f3ea');
+      part(-4, -78, 8, 24, '#78a8ac');
+      part(-15, -76, 8, 13, '#d6ded9');
+      part(7, -76, 8, 13, '#d6ded9');
+      part(10, -63, 3, 3, '#366978');
+    }
+    if (heroVariant === 'tom') {
+      part(-18, -39, 36, 5, '#263c38');
+      part(-14, -77, 28, 8, '#79a47d');
+    }
+    if (tycoon) {
+      part(-25, -83, 9, 48, dark); part(16, -83, 9, 48, dark);
+      part(-8, -77, 16, 15, '#eee5cb');
+      part(-2, -75, 4, 12, '#b58944');
+      const dollar = ['00100', '01111', '10100', '01110', '00101', '11110', '00100'];
+      for (let row = 0; row < dollar.length; row++) {
+        for (let col = 0; col < 5; col++) if (dollar[row][col] === '1') part(-7 + col * 3, -61 + row * 3, 3, 3, '#e8c665');
+      }
+      part(-29, -72, 5, 6, '#e8c665'); part(24, -72, 5, 6, '#e8c665');
+      part(-17, -111, 34, 8, '#3c3438');
     }
     if (student) {
       part(-20, -113, 40, 13, '#463c39');
@@ -166,8 +230,10 @@ export class ActorArt extends SceneArt {
       part(-31, -71 + armSwing, 11, 18, '#e8dfc7');
       part(-30, -69 + armSwing, 10, 4, '#a35f59');
     }
-    part(-16, -103, 8, 8, heroVariant === 'john' ? '#1c3547' : heroVariant === 'cedric' ? '#d26b61' : heroVariant === 'thomas' ? '#473d3a' : '#302634');
-    part(1, -96, 5, 4, '#273043'); part(14, -94, 6, 6, skin);
+    if (!hero) {
+      part(-16, -103, 8, 8, '#302634');
+      part(1, -96, 5, 4, '#273043'); part(14, -94, 6, 6, skin);
+    }
     if (boss) {
       part(-25, -85, 8, 45, '#8e4a77'); part(19, -86, 9, 45, '#8e4a77');
       part(-5, -112, 19, 5, '#e09aab');
@@ -187,18 +253,17 @@ export class ActorArt extends SceneArt {
     }
   }
 
-  sophieClapping() {
-    const x = 728 + Math.max(0, 30 - this.victoryTime) * 8;
-    const y = 390;
+  sophieClapping(x, y, walking, caption = false) {
     const skin = '#dfb08e';
     const suit = '#324b69';
-    const clap = (1 - Math.cos(this.victoryTime * .42)) / 2;
+    const clap = walking ? 0 : (1 - Math.cos(this.victoryTime * .42)) / 2;
     const handGap = 25 - clap * 20;
-    this.ellipse(x, y + 3, 30, 7, '#0b1528aa');
-    this.rect(x - 16, y - 28, 12, 27, '#27354e');
-    this.rect(x + 4, y - 28, 12, 27, '#27354e');
-    this.rect(x - 18, y - 4, 16, 5, '#141e31');
-    this.rect(x + 3, y - 4, 16, 5, '#141e31');
+    this.ellipse(x, y + 3, 30, 7, '#72766c');
+    const stride = walking ? Math.sin(this.victoryTime * .3) * 5 : 0;
+    this.rect(x - 16 + stride, y - 28, 12, 27, '#27354e');
+    this.rect(x + 4 - stride, y - 28, 12, 27, '#27354e');
+    this.rect(x - 18 + stride, y - 4, 16, 5, '#141e31');
+    this.rect(x + 3 - stride, y - 4, 16, 5, '#141e31');
     this.rect(x - 24, y - 77, 48, 51, suit);
     this.rect(x - 17, y - 74, 34, 47, '#435d7c');
     this.line(x - 10, y - 70, x + 12, y - 29, 6, '#2b569a');
@@ -222,10 +287,12 @@ export class ActorArt extends SceneArt {
       this.line(x - 8, y - 71, x - 13, y - 77, 3, '#ffcf54');
       this.line(x + 8, y - 71, x + 13, y - 77, 3, '#ffcf54');
     }
-    this.text(x, 268, 'BRAVO !', 18, '#ffcf54');
-    this.rect(x - 92, 394, 184, 37, '#203148');
-    this.text(x, 404, 'SOPHIE JOISSAINS', 14, '#f6f1e8');
-    this.text(x, 422, 'MAIRE D’AIX', 11, '#b9c9d8');
+    if (caption) {
+      this.text(x, 268, 'BRAVO !', 18, '#ffcf54');
+      this.rect(x - 92, 394, 184, 37, '#203148');
+      this.text(x, 404, 'SOPHIE JOISSAINS', 14, '#f6f1e8');
+      this.text(x, 422, 'MAIRE D’AIX', 11, '#b9c9d8');
+    }
   }
 
 }

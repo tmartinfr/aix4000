@@ -68,7 +68,7 @@ export class BackdropArt extends SceneArt {
       this.rect(center - 6, 283, 3, 13, '#b8a689');
     } else if (shop.kind === 'burnt') {
       for (let i = 0; i < 6; i++) {
-        this.rect(x + 8 + i * 21, top + 12 + (i % 3) * 18, 12, 19, '#3c3e3c66');
+        this.rect(x + 8 + i * 21, top + 12 + (i % 3) * 18, 12, 19, '#5c5851');
         this.rect(x + 5 + i * 22, 267, 13, 18, '#3a3b39');
       }
       this.rect(x - 3, 248, width + 6, 28, '#382f2e');
@@ -128,11 +128,47 @@ export class BackdropArt extends SceneArt {
         this.rect(center + offset - 15, 285, 30, 15, '#493b39');
         this.rect(center + offset - 12, 287, 24, 9, '#b48f68');
       }
+    } else if (shop.kind === 'kebab') {
+      this.rect(x - 3, 248, width + 6, 28, '#a84731');
+      this.rect(x + 3, 251, width - 6, 3, '#efbc72');
+      this.text(center, 263, shop.name, 18, '#fff0cc');
+      this.rect(x - 3, 276, width + 6, 8, '#e8b56e');
+      for (let i = 0; i < width; i += 24) this.rect(x + i, 277, 12, 6, '#aa4935');
+      this.rect(x + 13, 284, 35, 16, '#714a35');
+      this.rect(x + 21, 281, 3, 17, '#e8d1a2');
+      this.ellipse(x + 23, 289, 8, 6, '#c98249');
+      this.rect(x + 30, 284, 3, 14, '#e8d1a2');
+      this.rect(x + 59, 283, width - 73, 16, '#f0d7a4');
+      this.ellipse(x + 78, 291, 12, 5, '#d3a665');
+      this.ellipse(x + 78, 289, 9, 3, '#6f9c5f');
+    } else if (shop.kind === 'bar') {
+      this.rect(x - 3, 248, width + 6, 29, '#542f3a');
+      this.rect(x + 3, 251, width - 6, 3, '#d9ac71');
+      this.text(center, 263, shop.name, 16, '#f6dfb4');
+      this.rect(x - 3, 276, width + 6, 8, '#7b4148');
+      for (let i = 0; i < width; i += 25) this.rect(x + i, 278, 12, 5, '#d7a66e');
+      this.rect(x + 10, 284, width - 20, 15, '#3c3a3b');
+      this.rect(x + 18, 286, 6, 10, '#aa7652');
+      this.rect(x + 17, 283, 8, 4, '#e9c992');
+      this.rect(x + 42, 286, 5, 10, '#699581');
+      this.rect(x + 41, 282, 7, 5, '#d8d0a6');
+      this.rect(center + 18, 284, 25, 16, '#6b4c42');
+      this.rect(center + 23, 287, 15, 3, '#e1be8b');
+    } else if (shop.kind === 'barber') {
+      this.rect(x - 3, 248, width + 6, 29, '#d8d5c7');
+      this.rect(x + 3, 251, width - 6, 3, '#467c89');
+      this.text(center, 263, shop.name, 17, '#315a65');
+      this.rect(x + 9, 280, width - 18, 19, '#8fb3b2');
+      this.rect(center - 18, 281, 36, 18, '#e7e5d7');
+      this.rect(center - 14, 283, 28, 12, '#a8c8c4');
+      this.rect(center - 8, 296, 16, 3, '#48545b');
+      this.rect(x + 12, 279, 9, 21, '#f2eee1');
+      for (let i = 0; i < 4; i++) this.line(x + 13, 282 + i * 5, x + 20, 279 + i * 5, 2, i % 2 ? '#4d8da0' : '#c85354');
     }
   }
 
   planeTree(x, seed) {
-    const sx = x - this.cameraX * .73;
+    const sx = Math.round(x - this.cameraX * .73);
     if (sx < -155 || sx > WIDTH + 155) return;
     this.rect(sx - 14, 142, 28, 167, '#846d58'); this.rect(sx - 9, 140, 11, 166, '#c4ae88');
     for (let i = 0; i < 8; i++) this.rect(sx - 11 + (i * 7) % 12, 157 + i * 20, 5, 13, i % 2 ? '#e4d1aa' : '#6d715d');
@@ -142,6 +178,10 @@ export class BackdropArt extends SceneArt {
       this.line(sx + direction * 31, 151, sx + direction * 89, 122, 7, '#786a52');
     }
     const leaves = ['#476c4e', '#587b52', '#708a58', '#82935c', '#395f50'];
+    this.ellipse(sx, 101, 125, 65, '#395f50');
+    this.ellipse(sx, 97, 104, 60, '#395f50');
+    this.ellipse(sx - 43, 109, 65, 41, '#476c4e');
+    this.ellipse(sx + 45, 104, 66, 45, '#476c4e');
     for (let i = 0; i < 23; i++) {
       const lx = sx - 111 + (i * 67 + seed * 23) % 222, ly = 38 + (i * 41 + seed * 13) % 109;
       this.ellipse(lx, ly, 34 + (i % 3) * 7, 23 + (i % 4) * 4, leaves[(i + seed) % leaves.length]);
@@ -153,7 +193,7 @@ export class BackdropArt extends SceneArt {
   streetFountain({ x, y, kind }) {
     const sx = x - this.cameraX;
     if (sx < -90 || sx > WIDTH + 90) return;
-    this.ellipse(sx, y + 3, 73, 16, '#584f4588');
+    this.ellipse(sx, y + 3, 73, 16, '#8a806d');
     this.ellipse(sx, y, 67, 13, '#6c7774'); this.ellipse(sx, y - 4, 61, 11, '#d5bb94');
     this.ellipse(sx, y - 6, 53, 7, '#6c9a98');
     this.rect(sx - 37, y - 24, 74, 19, '#bca884'); this.rect(sx - 31, y - 26, 62, 7, '#ddc69b');
@@ -266,8 +306,8 @@ export class BackdropArt extends SceneArt {
     for (let x = 0; x < WORLD; x += 173) {
       const sx = x - this.cameraX;
       if (sx > -100 && sx < WIDTH + 100) {
-        this.ellipse(sx + 26, 344 + (x % 3) * 35, 28, 5, '#687d6880');
-        this.ellipse(sx - 12, 407 + (x % 5) * 10, 20, 4, '#667b6880');
+        this.ellipse(sx + 26, 344 + (x % 3) * 35, 28, 5, '#8d9a79');
+        this.ellipse(sx - 12, 407 + (x % 5) * 10, 20, 4, '#8b9878');
         this.rect(sx + 56, 359 + (x % 4) * 29, 4, 2, '#e7d3aa');
       }
     }
@@ -291,7 +331,7 @@ export class BackdropArt extends SceneArt {
     const stride = Math.sin(this.tick * .15 * Math.abs(person.speed) + person.phase) * 4;
     const bob = Math.abs(stride) * .2;
     const face = Math.sign(person.speed);
-    this.ellipse(x, y + 2, 12, 3, '#4e594d66');
+    this.ellipse(x, y + 2, 12, 3, '#828a75');
     this.rect(x - 7 + stride, y - 15, 5, 14, '#4b4d57');
     this.rect(x + 2 - stride, y - 15, 5, 14, '#4b4d57');
     this.rect(x - 8 + stride, y - 2, 7, 3, '#3a3740');
@@ -316,7 +356,7 @@ export class BackdropArt extends SceneArt {
     const face = bus.speed < 0 ? 1 : -1;
     const part = (left, top, width, height, tint) => this.rect(x + (face === 1 ? left : -left - width), y + top, width, height, tint);
     const edge = (x1, y1, x2, y2, width, tint) => this.line(x + face * x1, y + y1, x + face * x2, y + y2, width, tint);
-    this.ellipse(x, y + 3, 74, 7, '#3c4a4b77');
+    this.ellipse(x, y + 3, 74, 7, '#7b8177');
     // Orange cab, diagonal route colours, and open white passenger compartment.
     part(-72, -45, 59, 39, '#eb4b1f');
     part(-69, -50, 50, 8, '#f25c23');
@@ -331,7 +371,7 @@ export class BackdropArt extends SceneArt {
     part(-17, -49, 4, 26, '#eeeae0');
     part(25, -49, 4, 26, '#d6d6cc');
     part(65, -48, 4, 26, '#eeeae0');
-    part(-13, -47, 78, 21, '#9bb5ad88');
+    part(-13, -47, 78, 21, '#9bb5ad');
     part(-8, -38, 67, 3, '#677d76');
     part(-8, -34, 3, 10, '#64746f');
     part(48, -34, 3, 10, '#64746f');
@@ -360,12 +400,14 @@ export class BackdropArt extends SceneArt {
   }
 
   streetCellist() {
-    const x = 315 - this.cameraX * .73;
+    const x = Math.round(315 - this.cameraX * .73);
     const y = 316;
     if (x < -65 || x > WIDTH + 65) return;
     const playing = this.scene.audio.isPlaying;
     const bow = playing ? Math.sin(this.tick * .12) * 11 : 0;
-    this.ellipse(x + 7, y + 3, 31, 5, '#49574e77');
+    this.ellipse(x + 7, y + 3, 31, 5, '#828a75');
+    this.rect(x - 4, y - 79, 10, 13, '#c99675');
+    this.ellipse(x + 18, y - 42, 17, 26, '#74402d');
     this.rect(x - 15, y - 22, 24, 5, '#695a4d');
     this.rect(x - 11, y - 17, 3, 17, '#695a4d');
     this.rect(x + 5, y - 17, 3, 17, '#695a4d');

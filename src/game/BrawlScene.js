@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, walkableFountains, waves, difficulties, characters, difficultyById, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, moveAroundFountains, birdDropHitsPlayer, diablineHitsPlayer, punchDamage, reachedFinish } from './model.js';
+import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, walkableFountains, waves, difficulties, characters, difficultyById, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, moveAroundFountains, birdDropHitsPlayer, diablineHitsPlayer, shotHitsDiabline, punchHitsDiabline, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
 import { GameAudio } from './audio/GameAudio.js';
 import { BackdropArt } from './render/BackdropArt.js';
@@ -91,11 +91,12 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   startGame() {
+    if (this.mode === 'win' && this.victoryTime <= 120) return;
     this.player = createPlayer(this.difficultyId, this.characterId);
     this.enemies = []; this.shots = []; this.particles = []; this.popups = [];
     this.calissons = createCalissons();
     this.beers = createBeers();
-    for (const bus of this.diablines) bus.overlappingPlayer = false;
+    for (const bus of this.diablines) { bus.overlappingPlayer = false; bus.disabledUntil = 0; }
     this.droppings = []; this.splats = [];
     this.birds[0].x = 510; this.birds[0].cool = 70;
     this.birds[1].x = 1050; this.birds[1].cool = 130;
@@ -111,9 +112,9 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   selectDifficultyAt(x, y) {
-    if (this.mode === 'playing' || y < 316 || y > 354) return false;
-    const index = Math.floor((x - 176) / 152);
-    if (index < 0 || index >= difficulties.length || x > 176 + index * 152 + 142) return false;
+    if (this.mode === 'playing' || y < 330 || y > 368) return false;
+    const index = Math.floor((x - 179) / 152);
+    if (index < 0 || index >= difficulties.length || x > 179 + index * 152 + 136) return false;
     this.selectDifficulty(index);
     return true;
   }
@@ -130,8 +131,8 @@ export default class BrawlScene extends Phaser.Scene {
 
   selectCharacterAt(x, y) {
     if (this.mode === 'playing' || y < 238 || y > 294) return false;
-    const index = Math.floor((x - 190) / 195);
-    if (index < 0 || index >= characters.length || x > 190 + index * 195 + 185) return false;
+    const index = Math.floor((x - 143) / 138);
+    if (index < 0 || index >= characters.length || x > 143 + index * 138 + 124) return false;
     this.selectCharacter(index);
     return true;
   }
@@ -141,7 +142,7 @@ export default class BrawlScene extends Phaser.Scene {
     if (!data) return;
     this.waveActive = true;
     this.enemies = createWaveEnemies(this.wave, this.cameraX, this.difficultyId);
-    this.announcement = this.wave === 2 ? 'VAGUE FINALE' : `VAGUE ${this.wave + 1}`;
+    this.announcement = this.wave === waves.length - 1 ? 'VAGUE FINALE' : `VAGUE ${this.wave + 1}`;
     this.announceTime = 110;
     this.soundEffect(300, .25, 'sawtooth', .045);
   }
@@ -166,6 +167,16 @@ export default class BrawlScene extends Phaser.Scene {
     this.popup(enemy.x, enemy.y - 100, message, tint);
     this.score += enemy.hp <= 0 ? 100 : 10;
     if (enemy.hp <= 0) { enemy.dead = true; this.burst(enemy.x, enemy.y - 35, '#f77c78', 19); }
+  }
+
+  disableDiabline(bus) {
+    bus.disabledUntil = this.tick + 300;
+    bus.overlappingPlayer = false;
+    this.score += 75;
+    this.burst(bus.x, bus.y - 27, '#ffb759', 22);
+    this.popup(bus.x, bus.y - 75, 'DIABLINE HS !', '#ffe49c');
+    this.shake = 8;
+    this.soundEffect(90, .22, 'sawtooth', .07);
   }
 
   fireRevolver() {
@@ -201,6 +212,11 @@ export default class BrawlScene extends Phaser.Scene {
       this.flash = player.combo === 3 ? 3 : 0;
       hits++;
     }
+    for (const bus of this.diablines) {
+      if (bus.disabledUntil > this.tick || !punchHitsDiabline(player, bus, player.combo === 3 ? 105 : 82)) continue;
+      this.disableDiabline(bus);
+      hits++;
+    }
     if (hits) this.soundEffect(player.combo === 3 ? 95 : 125, .15, 'sawtooth', .08);
   }
 
@@ -219,6 +235,7 @@ export default class BrawlScene extends Phaser.Scene {
       if (person.x < -100) person.x = WORLD + 100;
     }
     for (const bus of this.diablines) {
+      if (bus.disabledUntil > this.tick) continue;
       bus.x += bus.speed * dt;
       if (bus.x < -100) bus.x = WORLD + 100;
       if (bus.x > WORLD + 100) bus.x = -100;
@@ -254,6 +271,7 @@ export default class BrawlScene extends Phaser.Scene {
       if (p.z < 0) { p.z = 0; p.vz = 0; this.soundEffect(100, .07, 'triangle', .03); }
     }
     for (const bus of this.diablines) {
+      if (bus.disabledUntil > this.tick) continue;
       const overlapping = Math.abs(bus.x - p.x) < 76 && Math.abs(bus.y - p.y) < 27;
       if (!overlapping) { bus.overlappingPlayer = false; continue; }
       if (bus.overlappingPlayer) continue;
@@ -327,6 +345,12 @@ export default class BrawlScene extends Phaser.Scene {
         this.shake = 7;
         break;
       }
+      if (shot.life > 0) for (const bus of this.diablines) {
+        if (bus.disabledUntil > this.tick || !shotHitsDiabline(shot, bus, left, right)) continue;
+        this.disableDiabline(bus);
+        shot.life = 0;
+        break;
+      }
     }
     this.shots = this.shots.filter(shot => shot.life > 0 && shot.x > -50 && shot.x < WORLD + 50);
     for (const enemy of this.enemies) {
@@ -366,7 +390,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.enemies = this.enemies.filter(enemy => !enemy.dead);
     if (this.waveActive && this.enemies.length === 0) {
       this.waveActive = false; this.wave++;
-      if (this.wave === waves.length) { this.announcement = 'DÉPASSEZ LE ROI RENÉ'; this.announceTime = 110; this.score += 150; }
+      if (this.wave === waves.length) { this.announcement = 'REJOIGNEZ LA MAIRIE'; this.announceTime = 110; this.score += 150; }
       else { this.announcement = 'COURS DÉGAGÉ'; this.announceTime = 75; this.score += 150; }
     }
     if (reachedFinish(this.wave, p.x) && this.mode === 'playing') {
@@ -441,7 +465,7 @@ export default class BrawlScene extends Phaser.Scene {
       this.rect(18, y + 29, 208 * p.slowTime / BEER_SLOW_FRAMES, 3, '#d58a48');
     }
     if (this.wave <= waves.length) {
-      this.text(WIDTH / 2, 22, this.wave === waves.length ? 'DÉPASSEZ LE ROI RENÉ' : `VAGUE ${this.wave + 1} / 3`, 15, '#e4e6df');
+      this.text(WIDTH / 2, 22, this.wave === waves.length ? 'REJOIGNEZ LA MAIRIE' : `VAGUE ${this.wave + 1} / ${waves.length}`, 15, '#e4e6df');
       this.text(WIDTH / 2, 57, difficultyById(this.difficultyId).label, 11, '#b8c5d5');
       this.rect(WIDTH / 2 - 78, 39, 156, 5, '#2c3b50');
       const previous = this.wave ? waves[this.wave - 1].x : 0;
@@ -463,9 +487,9 @@ export default class BrawlScene extends Phaser.Scene {
     this.graphics = this.overlayGraphics;
     this.overlaying = true;
     this.rect(0, 0, WIDTH, HEIGHT, '#080d19c9');
-    this.rect(125, 94, 710, 343, '#152137');
-    this.rect(125, 94, 710, 3, '#5e7691'); this.rect(125, 434, 710, 3, '#5e7691');
-    this.rect(125, 94, 3, 343, '#5e7691'); this.rect(832, 94, 3, 343, '#5e7691');
+    this.rect(125, 94, 710, 426, '#152137');
+    this.rect(125, 94, 710, 3, '#5e7691'); this.rect(125, 517, 710, 3, '#5e7691');
+    this.rect(125, 94, 3, 426, '#5e7691'); this.rect(832, 94, 3, 426, '#5e7691');
     this.rect(128, 97, 704, 7, dead ? '#ef7974' : '#ffcf54');
     this.text(480, 145, title, 57, dead ? '#ef7974' : '#ffcf54');
     this.text(480, 207, subtitle, 17, '#f5f2e8');
@@ -474,28 +498,23 @@ export default class BrawlScene extends Phaser.Scene {
     for (let index = 0; index < characters.length; index++) {
       const character = characters[index];
       const selected = this.characterId === character.id;
-      const x = 190 + index * 195;
-      this.rect(x, 238, 185, 56, selected ? '#ffcf54' : '#34455d');
-      this.rect(x + 3, 241, 179, 50, selected ? '#293a50' : '#1d2b42');
-      const tint = character.id === 'john' ? '#46b3c5' : character.id === 'cedric' ? '#da845c' : '#bb6f64';
-      this.rect(x + 16, 261, 27, 21, tint);
-      this.ellipse(x + 29, 254, 11, 11, '#dbad8c');
-      if (character.id === 'john') this.rect(x + 18, 251, 22, 7, '#324a60');
-      if (character.id === 'cedric') { this.rect(x + 17, 244, 24, 8, '#b74350'); this.ellipse(x + 29, 241, 4, 4, '#f4d18c'); }
-      if (character.id === 'thomas') { this.rect(x + 8, 262, 8, 19, '#dbad8c'); this.rect(x + 43, 262, 8, 19, '#dbad8c'); }
-      this.text(x + 115, 266, character.label, 17, selected ? '#ffcf54' : '#f2eee3');
+      const x = 143 + index * 138;
+      this.rect(x, 238, 124, 56, selected ? '#ffcf54' : '#34455d');
+      this.rect(x + 3, 241, 118, 50, selected ? '#293a50' : '#1d2b42');
+      this.actorArt.portrait(character.id, x + 32, 238);
+      this.text(x + 88, 266, character.label, 16, selected ? '#ffcf54' : '#f2eee3');
     }
-    this.text(480, 301, 'DIFFICULTÉ  •  TOUCHER OU UTILISER 1–4', 12, '#a5b7ca');
+    this.text(480, 310, 'DIFFICULTÉ  •  TOUCHER OU UTILISER 1–4', 12, '#a5b7ca');
     for (let index = 0; index < difficulties.length; index++) {
       const selected = this.difficultyId === difficulties[index].id;
-      const x = 176 + index * 152;
-      this.rect(x, 316, 142, 38, selected ? '#ffcf54' : '#34455d');
-      this.text(x + 71, 335, `${index + 1} ${difficulties[index].label}`, 16, selected ? '#172033' : '#e5e9ef');
+      const x = 179 + index * 152;
+      this.rect(x, 330, 136, 38, selected ? '#ffcf54' : '#34455d');
+      this.text(x + 68, 349, `${index + 1} ${difficulties[index].label}`, 16, selected ? '#172033' : '#e5e9ef');
     }
-    if (this.mode === 'win') this.actorArt.sophieClapping();
-    this.rect(327, 365, 306, 43, dead ? '#d66568' : '#ffcf54');
-    this.text(480, 386, button, 24, '#172033');
-    this.text(480, 415, 'Appuyez sur ENTRÉE / J ou touchez pour jouer', 12, '#8fa1ba');
+    if (this.mode === 'win') this.actorArt.sophieClapping(728, 390, false, true);
+    this.rect(327, 405, 306, 48, dead ? '#d66568' : '#ffcf54');
+    this.text(480, 429, button, 24, '#172033');
+    this.text(480, 483, 'Appuyez sur ENTRÉE / J ou touchez pour jouer', 12, '#8fa1ba');
     this.overlaying = false;
     this.graphics = worldGraphics;
   }
@@ -532,9 +551,14 @@ export default class BrawlScene extends Phaser.Scene {
       for (const actor of [...this.enemies, this.player, ...walkableFountains, ...this.diablines].sort((a, b) => a.y - b.y)) {
         if (actor.kind === 'rotonde') this.backdropArt.rotonde();
         else if (actor.kind === 'roiRene') this.backdropArt.roiRene();
-        else if (actor.kind === 'diabline') this.backdropArt.diabline(actor);
+        else if (actor.kind === 'diabline') { if (actor.disabledUntil <= this.tick) this.backdropArt.diabline(actor); }
         else if (actor.kind) this.backdropArt.streetFountain(actor);
         else this.actorArt.fighter(actor, actor === this.player);
+      }
+      if (this.mode === 'win') {
+        const targetX = this.player.x + 82;
+        const mayorX = Math.max(targetX, this.cameraX + WIDTH + 45 - this.victoryTime * 4);
+        this.actorArt.sophieClapping(mayorX - this.cameraX, this.player.y, mayorX > targetX);
       }
       for (const drop of this.droppings) {
         const x = drop.x - this.cameraX;
@@ -554,7 +578,7 @@ export default class BrawlScene extends Phaser.Scene {
       this.hud();
       if (this.flash > 0) this.rect(0, 0, WIDTH, HEIGHT, '#ffffff22');
       if (this.mode === 'gameover') this.overlay('PARTIE TERMINÉE', 'Le cours a eu raison de vous.', 'RÉESSAYER', true);
-      if (this.mode === 'win') this.overlay('AIX EST À VOUS', 'Vous avez dépassé le Roi René !', 'REJOUER');
+      if (this.mode === 'win' && this.victoryTime > 120) this.overlay('AIX EST À VOUS', 'Vous avez dépassé le Roi René !', 'REJOUER');
     }
     for (let i = this.textCount; i < this.textPool.length; i++) this.textPool[i].setVisible(false);
   }
