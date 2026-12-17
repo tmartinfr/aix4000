@@ -1,19 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { midiFrequency } from '../src/game/audio/MidiMusic.js';
-import { parseMidi } from '../src/game/audio/MidiScore.js';
+import { GameAudio } from '../src/game/audio/GameAudio.js';
 
-test('bundled Place au soleil MIDI contains timed notes from all three instrument tracks', () => {
-  const file = readFileSync(new URL('../src/assets/place_au_soleil.mid', import.meta.url));
-  const score = parseMidi(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
-  assert.ok(score.duration > 60);
-  assert.ok(score.notes.length > 500);
-  assert.deepEqual(new Set(score.notes.map(note => note.track)), new Set([1, 2, 3]));
-  assert.ok(score.notes.every(note => note.duration > 0 && note.start >= 0 && note.start + note.duration <= score.duration));
-});
-
-test('MIDI pitch conversion keeps A4 at concert pitch', () => {
-  assert.equal(midiFrequency(69), 440);
-  assert.ok(midiFrequency(57) < midiFrequency(60));
+test('MP3 music loops and resumes after mute or a hidden tab', () => {
+  const previousAudio = globalThis.Audio;
+  const previousDocument = globalThis.document;
+  const listeners = new Map();
+  globalThis.Audio = class {
+    constructor(url) { this.src = url; this.paused = true; this.playCount = 0; }
+    play() { this.paused = false; this.playCount++; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  };
+  globalThis.document = { hidden: false, addEventListener: (event, listener) => listeners.set(event, listener) };
+  try {
+    const audio = new GameAudio();
+    assert.match(audio.music.src, /fly_me_to_the_moon\.mp3$/);
+    assert.equal(audio.music.loop, true);
+    assert.equal(audio.isPlaying, false);
+    audio.startMusic();
+    assert.equal(audio.isPlaying, true);
+    audio.setMusicEnabled(false);
+    assert.equal(audio.isPlaying, false);
+    audio.setMusicEnabled(true);
+    assert.equal(audio.isPlaying, true);
+    globalThis.document.hidden = true;
+    listeners.get('visibilitychange')();
+    assert.equal(audio.isPlaying, false);
+    globalThis.document.hidden = false;
+    listeners.get('visibilitychange')();
+    assert.equal(audio.isPlaying, true);
+  } finally {
+    globalThis.Audio = previousAudio;
+    globalThis.document = previousDocument;
+  }
 });

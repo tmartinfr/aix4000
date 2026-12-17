@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { WIDTH, HEIGHT, WORLD, FINISH_X, BEER_SLOW_FRAMES, ENEMY_HIT_STUN, ENEMY_FINISHER_STUN, REVOLVER_ROUNDS, REVOLVER_DAMAGE, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, walkableFountains, waves, difficulties, characters, difficultyById, enemyTargetX, isEnraged, enemyPace, clamp, rand, createPlayer, createCalissons, createBeers, createWaveEnemies, collectCalisson, collectBeer, discoverRevolver, spendRevolverRound, playerMoveSpeed, moveAroundFountains, birdDropHitsPlayer, diablineHitsPlayer, punchDamage, reachedFinish } from './model.js';
 import { GameInput } from './Input.js';
-import { MidiMusic } from './audio/MidiMusic.js';
+import { GameAudio } from './audio/GameAudio.js';
 import { BackdropArt } from './render/BackdropArt.js';
 import { ActorArt } from './render/ActorArt.js';
 
@@ -21,7 +21,7 @@ export default class BrawlScene extends Phaser.Scene {
     this.textPool = [];
     this.backdropArt = new BackdropArt(this);
     this.actorArt = new ActorArt(this);
-    this.audio = new MidiMusic();
+    this.audio = new GameAudio();
     this.mode = 'title';
     this.difficultyId = 'normal';
     this.characterId = 'john';

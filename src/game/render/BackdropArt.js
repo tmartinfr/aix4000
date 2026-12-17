@@ -313,21 +313,40 @@ export class BackdropArt extends SceneArt {
   diabline(bus) {
     const x = bus.x - this.cameraX, y = bus.y;
     if (x < -105 || x > WIDTH + 105) return;
-    this.ellipse(x, y + 3, 73, 7, '#3c4a4b77');
-    this.rect(x - 69, y - 41, 138, 39, '#f3e7c9');
-    this.rect(x - 64, y - 45, 128, 7, '#d6d1bc');
-    this.rect(x - 68, y - 13, 136, 8, '#5798a3');
-    this.rect(x - 66, y - 36, 132, 20, '#597f8e');
-    for (const offset of [-48, -18, 18, 48]) this.rect(x + offset - 12, y - 33, 24, 15, '#b8d7d4');
-    this.rect(x - 2, y - 37, 4, 33, '#e8d9ba');
-    this.rect(x - 59, y - 2, 22, 6, '#2e3842');
-    this.rect(x + 37, y - 2, 22, 6, '#2e3842');
-    this.ellipse(x - 48, y + 2, 9, 9, '#242d38');
-    this.ellipse(x + 48, y + 2, 9, 9, '#242d38');
-    this.ellipse(x - 48, y + 2, 4, 4, '#a8afb0');
-    this.ellipse(x + 48, y + 2, 4, 4, '#a8afb0');
-    this.rect(x + Math.sign(bus.speed) * 62 - 3, y - 27, 6, 8, '#f6c961');
-    this.text(x, y - 8, 'DIABLINE', 11, '#22586a');
+    const face = bus.speed < 0 ? 1 : -1;
+    const part = (left, top, width, height, tint) => this.rect(x + (face === 1 ? left : -left - width), y + top, width, height, tint);
+    const edge = (x1, y1, x2, y2, width, tint) => this.line(x + face * x1, y + y1, x + face * x2, y + y2, width, tint);
+    this.ellipse(x, y + 3, 74, 7, '#3c4a4b77');
+    // Orange cab, diagonal route colours, and open white passenger compartment.
+    part(-72, -45, 59, 39, '#eb4b1f');
+    part(-69, -50, 50, 8, '#f25c23');
+    part(-70, -21, 60, 17, '#df3d1c');
+    part(-65, -42, 30, 21, '#273f44');
+    part(-61, -39, 21, 15, '#98b9ad');
+    edge(-66, -22, -35, -45, 3, '#d5ded2');
+    part(-72, -16, 5, 6, '#eee7cf');
+    part(-16, -25, 86, 21, '#eee9d9');
+    part(-11, -23, 78, 16, '#f9f8ed');
+    part(-20, -55, 89, 7, '#f5f2e7');
+    part(-17, -49, 4, 26, '#eeeae0');
+    part(25, -49, 4, 26, '#d6d6cc');
+    part(65, -48, 4, 26, '#eeeae0');
+    part(-13, -47, 78, 21, '#9bb5ad88');
+    part(-8, -38, 67, 3, '#677d76');
+    part(-8, -34, 3, 10, '#64746f');
+    part(48, -34, 3, 10, '#64746f');
+    part(-24, -45, 10, 30, '#fff6db');
+    edge(-30, -43, -18, -16, 7, '#f6f1e7');
+    edge(-26, -42, -13, -16, 9, '#f2b51e');
+    part(-16, -15, 83, 4, '#dd5526');
+    part(67, -34, 4, 27, '#e5e6db');
+    part(-66, -5, 19, 5, '#39434a');
+    part(43, -5, 18, 5, '#39434a');
+    for (const wheelX of [-50, 51]) {
+      this.ellipse(x + face * wheelX, y + 1, 10, 10, '#263038');
+      this.ellipse(x + face * wheelX, y + 1, 5, 5, '#c6cbc8');
+    }
+    this.text(x + face * 37, y - 17, 'le bus', 10, '#d64c24');
   }
 
   bird(bird) {

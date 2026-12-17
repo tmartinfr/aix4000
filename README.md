@@ -21,7 +21,7 @@ Later waves have more enemies. Some circle behind you, and wounded enemies turn 
 
 Birds fly over the Cours and drop droppings onto the street. Watch the landing shadow and move or jump clear; a direct hit costs health. Diablines travel along the upper lane and hurt on contact, so dodge or jump over them. The Rotonde, smaller fountains, and Roi René statue can be walked around.
 
-The supplied *Place au soleil* MIDI plays when you start the game. Press **M** or use the **Music** button to mute or play it.
+The supplied *Fly Me to the Moon* MP3 plays and loops when you start the game. Press **M** or use the **Music** button to pause or resume it.
 
 Run `npm run build` to create a production build in `dist/`.
 
@@ -30,7 +30,7 @@ Run `npm run build` to create a production build in `dist/`.
 - `src/main.js` starts Phaser.
 - `src/game/model.js` holds level data, enemy stats, and testable game rules.
 - `src/game/Input.js` handles keyboard and touch controls.
-- `src/game/audio/MidiScore.js` reads the bundled MIDI; `MidiMusic.js` plays it and provides sound effects.
+- `src/game/audio/GameAudio.js` plays the bundled MP3 and provides sound effects.
 - `src/game/BrawlScene.js` runs the game and coordinates the other modules.
 - `src/game/render/` draws the Cours, characters, and pickups.
 

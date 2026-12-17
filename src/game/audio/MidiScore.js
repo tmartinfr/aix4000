@@ -1,5 +1,4 @@
-// Read the note and tempo events in the bundled Standard MIDI File. Browsers do
-// not play .mid files directly, so MidiMusic schedules these notes in Web Audio.
+// Read the note and tempo events in a Standard MIDI File.
 export function parseMidi(buffer) {
   const view = new DataView(buffer);
   let offset = 0;
