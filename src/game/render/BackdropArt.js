@@ -178,6 +178,8 @@ export class BackdropArt extends SceneArt {
       this.line(sx + direction * 31, 151, sx + direction * 89, 122, 7, '#786a52');
     }
     const leaves = ['#476c4e', '#587b52', '#708a58', '#82935c', '#395f50'];
+    this.ellipse(sx - 84, 100, 63, 59, '#395f50');
+    this.ellipse(sx + 84, 100, 63, 59, '#395f50');
     this.ellipse(sx, 101, 125, 65, '#395f50');
     this.ellipse(sx, 97, 104, 60, '#395f50');
     this.ellipse(sx - 43, 109, 65, 41, '#476c4e');
@@ -292,7 +294,6 @@ export class BackdropArt extends SceneArt {
       i += span - 1;
     }
     for (let x = 390; x < WORLD + 250; x += 620) this.terrace(x);
-    for (let x = 150; x < WORLD + 180; x += 245) this.planeTree(x, Math.floor(x / 245));
     this.rect(0, 310, WIDTH, 230, '#b9aa8f'); this.rect(0, 310, WIDTH, 7, '#e4d2ad');
     this.rect(0, 317, WIDTH, 6, '#8d8776'); this.rect(0, 323, WIDTH, 217, '#b5a990');
     for (let row = 0; row < 7; row++) {
@@ -323,6 +324,10 @@ export class BackdropArt extends SceneArt {
       this.rect(plaque, 207, 178, 34, '#efe5ca'); this.rect(plaque + 3, 210, 172, 28, '#365a68');
       this.text(plaque + 89, 224, 'COURS MIRABEAU', 16, '#f9ebcf');
     }
+  }
+
+  trees() {
+    for (let x = 150; x < WORLD + 180; x += 245) this.planeTree(x, Math.floor(x / 245));
   }
 
   pedestrian(person) {
@@ -406,8 +411,9 @@ export class BackdropArt extends SceneArt {
     const playing = this.scene.audio.isPlaying;
     const bow = playing ? Math.sin(this.tick * .12) * 11 : 0;
     this.ellipse(x + 7, y + 3, 31, 5, '#828a75');
+    this.rect(x - 21, y - 73, 42, 44, '#6d5853');
     this.rect(x - 4, y - 79, 10, 13, '#c99675');
-    this.ellipse(x + 18, y - 42, 17, 26, '#74402d');
+    this.ellipse(x + 18, y - 42, 18, 27, '#74402d');
     this.rect(x - 15, y - 22, 24, 5, '#695a4d');
     this.rect(x - 11, y - 17, 3, 17, '#695a4d');
     this.rect(x + 5, y - 17, 3, 17, '#695a4d');

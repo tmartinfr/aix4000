@@ -5,7 +5,8 @@ import { BEER_SLOW_FRAMES, BIRD_DROP_DAMAGE, DIABLINE_DAMAGE, ENEMY_FINISHER_STU
 test('all five selectable characters carry their appearance into play', () => {
   assert.deepEqual(characters.map(character => character.id), ['jo', 'cedric', 'thomas', 'john', 'tom']);
   for (const character of characters) assert.equal(createPlayer('normal', character.id).characterId, character.id);
-  assert.equal(createPlayer('normal', 'unknown').characterId, 'john');
+  assert.equal(createPlayer().characterId, 'jo');
+  assert.equal(createPlayer('normal', 'unknown').characterId, 'jo');
 });
 
 test('Roi René blocks the middle lane with space to pass above or below', () => {

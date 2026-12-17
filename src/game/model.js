@@ -93,9 +93,9 @@ export function moveAroundFountains(actor, dx, dy) {
   if (canStandAt(actor.x, nextY)) actor.y = nextY;
 }
 
-export function createPlayer(difficultyId = 'normal', characterId = 'john') {
+export function createPlayer(difficultyId = 'normal', characterId = characters[0].id) {
   const hp = difficultyById(difficultyId).playerHp;
-  return { x: 90, y: 403, z: 0, vz: 0, hp, max: hp, characterId: characters.some(character => character.id === characterId) ? characterId : 'john', face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, revolverFound: false, revolverAmmo: 0, gunFlash: 0, inv: 0, step: 0 };
+  return { x: 90, y: 403, z: 0, vz: 0, hp, max: hp, characterId: characters.some(character => character.id === characterId) ? characterId : characters[0].id, face: 1, attack: 0, cool: 0, combo: 0, comboTime: 0, powerTime: 0, slowTime: 0, revolverFound: false, revolverAmmo: 0, gunFlash: 0, inv: 0, step: 0 };
 }
 
 export function discoverRevolver(player) {

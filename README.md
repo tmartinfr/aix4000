@@ -17,7 +17,7 @@ Choose one of four difficulty levels on the title screen with **1–4** or by to
 
 Choose Jo (bald, in a full medical outfit), Cédric (green bonnet and dancing), Thomas (muscular, wearing shorts without a belt), John (diving suit), or Tom (bald with a moustache and green shoes) on the title or retry screen by tapping a card or using **Q/E**. The cards show head portraits drawn from the same character art as the game. Press **F** or the Full Screen button to expand the game; press **Esc**, **F**, or the close button to leave full screen mode.
 
-After the final stretch, Aix's mayor walks in to meet the player and applauds before the victory panel appears.
+After the final stretch, Aix's mayor walks in to meet the player and applauds. Press **J** or **Space** after she arrives to open the victory panel; the panel does not show the mayor.
 
 Fight through five waves. Later waves have more enemies, including a large rich man with a dollar on his suit. Some circle behind you, and wounded enemies turn red, move faster, and attack more often. Keep moving and use jumps to avoid their attacks.
 

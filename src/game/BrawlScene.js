@@ -9,22 +9,30 @@ function color(value) {
   return [parseInt(value.slice(1, 7), 16), value.length === 9 ? parseInt(value.slice(7), 16) / 255 : 1];
 }
 
+const VICTORY_READY_FRAMES = 160;
+
 export default class BrawlScene extends Phaser.Scene {
   constructor() { super('Brawl'); }
 
   create() {
-    this.graphics = this.add.graphics();
-    this.graphics.setDepth(0);
+    this.backgroundGraphics = this.add.graphics();
+    this.backgroundGraphics.setDepth(0);
+    this.treeGraphics = this.add.graphics();
+    this.treeGraphics.setDepth(2);
+    this.worldGraphics = this.add.graphics();
+    this.worldGraphics.setDepth(3);
+    this.graphics = this.worldGraphics;
     this.overlayGraphics = this.add.graphics();
-    this.overlayGraphics.setDepth(2);
+    this.overlayGraphics.setDepth(5);
     this.overlaying = false;
+    this.textDepth = 4;
     this.textPool = [];
     this.backdropArt = new BackdropArt(this);
     this.actorArt = new ActorArt(this);
     this.audio = new GameAudio();
     this.mode = 'title';
     this.difficultyId = 'normal';
-    this.characterId = 'john';
+    this.characterId = characters[0].id;
     this.player = null;
     this.enemies = [];
     this.shots = [];
@@ -91,7 +99,7 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   startGame() {
-    if (this.mode === 'win' && this.victoryTime <= 120) return;
+    if (this.mode === 'win') return;
     this.player = createPlayer(this.difficultyId, this.characterId);
     this.enemies = []; this.shots = []; this.particles = []; this.popups = [];
     this.calissons = createCalissons();
@@ -107,12 +115,12 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   selectDifficulty(index) {
-    if (this.mode === 'playing' || index < 0 || index >= difficulties.length) return;
+    if (this.mode === 'playing' || this.mode === 'win' || index < 0 || index >= difficulties.length) return;
     this.difficultyId = difficulties[index].id;
   }
 
   selectDifficultyAt(x, y) {
-    if (this.mode === 'playing' || y < 330 || y > 368) return false;
+    if (this.mode === 'playing' || this.mode === 'win' || y < 330 || y > 368) return false;
     const index = Math.floor((x - 179) / 152);
     if (index < 0 || index >= difficulties.length || x > 179 + index * 152 + 136) return false;
     this.selectDifficulty(index);
@@ -120,7 +128,7 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   selectCharacter(index) {
-    if (this.mode === 'playing' || index < 0 || index >= characters.length) return;
+    if (this.mode === 'playing' || this.mode === 'win' || index < 0 || index >= characters.length) return;
     this.characterId = characters[index].id;
   }
 
@@ -130,7 +138,7 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   selectCharacterAt(x, y) {
-    if (this.mode === 'playing' || y < 238 || y > 294) return false;
+    if (this.mode === 'playing' || this.mode === 'win' || y < 238 || y > 294) return false;
     const index = Math.floor((x - 143) / 138);
     if (index < 0 || index >= characters.length || x > 143 + index * 138 + 124) return false;
     this.selectCharacter(index);
@@ -193,6 +201,10 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   punch() {
+    if (this.mode === 'win') {
+      if (this.victoryTime >= VICTORY_READY_FRAMES) this.mode = 'victory';
+      return;
+    }
     if (this.mode !== 'playing') { this.startGame(); return; }
     const player = this.player;
     if (player.cool > 0) return;
@@ -440,7 +452,7 @@ export default class BrawlScene extends Phaser.Scene {
     item.setStyle({ fontFamily: font, fontSize: `${size}px`, color: tint, fontStyle: 'bold' });
     item.setOrigin(align === 'left' ? 0 : align === 'right' ? 1 : .5, .5);
     item.setPosition(x, y); item.setVisible(true); item.setAlpha(1);
-    item.setDepth(this.overlaying ? 3 : 1);
+    item.setDepth(this.overlaying ? 6 : this.textDepth);
   }
 
   hud() {
@@ -511,7 +523,6 @@ export default class BrawlScene extends Phaser.Scene {
       this.rect(x, 330, 136, 38, selected ? '#ffcf54' : '#34455d');
       this.text(x + 68, 349, `${index + 1} ${difficulties[index].label}`, 16, selected ? '#172033' : '#e5e9ef');
     }
-    if (this.mode === 'win') this.actorArt.sophieClapping(728, 390, false, true);
     this.rect(327, 405, 306, 48, dead ? '#d66568' : '#ffcf54');
     this.text(480, 429, button, 24, '#172033');
     this.text(480, 483, 'Appuyez sur ENTRÉE / J ou touchez pour jouer', 12, '#8fa1ba');
@@ -520,13 +531,23 @@ export default class BrawlScene extends Phaser.Scene {
   }
 
   renderGame() {
-    this.graphics.clear();
+    this.backgroundGraphics.clear();
+    this.treeGraphics.clear();
+    this.worldGraphics.clear();
     this.overlayGraphics.clear();
     this.textCount = 0;
     const jitterX = this.shake > 0 ? rand(-this.shake, this.shake) : 0;
     const jitterY = this.shake > 0 ? rand(-this.shake / 2, this.shake / 2) : 0;
-    this.graphics.setPosition(jitterX, jitterY);
+    this.backgroundGraphics.setPosition(jitterX, jitterY);
+    this.treeGraphics.setPosition(jitterX, jitterY);
+    this.worldGraphics.setPosition(jitterX, jitterY);
+    this.graphics = this.backgroundGraphics;
+    this.textDepth = 1;
     this.backdropArt.backdrop();
+    this.graphics = this.treeGraphics;
+    this.backdropArt.trees();
+    this.graphics = this.worldGraphics;
+    this.textDepth = 4;
     if (this.mode === 'title') this.backdropArt.rotonde();
     this.backdropArt.streetCellist();
     for (const person of this.pedestrians) this.backdropArt.pedestrian(person);
@@ -559,6 +580,7 @@ export default class BrawlScene extends Phaser.Scene {
         const targetX = this.player.x + 82;
         const mayorX = Math.max(targetX, this.cameraX + WIDTH + 45 - this.victoryTime * 4);
         this.actorArt.sophieClapping(mayorX - this.cameraX, this.player.y, mayorX > targetX);
+        if (this.victoryTime >= VICTORY_READY_FRAMES) this.text(WIDTH / 2, 188, 'APPUYEZ SUR FRAPPE POUR CONTINUER', 18, '#ffcf54');
       }
       for (const drop of this.droppings) {
         const x = drop.x - this.cameraX;
@@ -578,7 +600,7 @@ export default class BrawlScene extends Phaser.Scene {
       this.hud();
       if (this.flash > 0) this.rect(0, 0, WIDTH, HEIGHT, '#ffffff22');
       if (this.mode === 'gameover') this.overlay('PARTIE TERMINÉE', 'Le cours a eu raison de vous.', 'RÉESSAYER', true);
-      if (this.mode === 'win' && this.victoryTime > 120) this.overlay('AIX EST À VOUS', 'Vous avez dépassé le Roi René !', 'REJOUER');
+      if (this.mode === 'victory') this.overlay('AIX EST À VOUS', 'Vous avez dépassé le Roi René !', 'REJOUER');
     }
     for (let i = this.textCount; i < this.textPool.length; i++) this.textPool[i].setVisible(false);
   }

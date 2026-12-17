@@ -28,7 +28,7 @@ export class GameInput {
       if (!key) return;
       event.preventDefault();
       if (!held.has(key)) {
-        if (key === 'attack' || key === 'start') scene.punch();
+        if (key === 'attack' || (key === 'start' && scene.mode !== 'win')) scene.punch();
         if (key === 'jump') scene.jump();
         if (key === 'music') scene.toggleMusic();
         if (key === 'fullscreen') scene.toggleFullscreen();

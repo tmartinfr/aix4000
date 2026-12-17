@@ -253,7 +253,7 @@ export class ActorArt extends SceneArt {
     }
   }
 
-  sophieClapping(x, y, walking, caption = false) {
+  sophieClapping(x, y, walking) {
     const skin = '#dfb08e';
     const suit = '#324b69';
     const clap = walking ? 0 : (1 - Math.cos(this.victoryTime * .42)) / 2;
@@ -286,12 +286,6 @@ export class ActorArt extends SceneArt {
       this.line(x, y - 74, x, y - 84, 3, '#ffcf54');
       this.line(x - 8, y - 71, x - 13, y - 77, 3, '#ffcf54');
       this.line(x + 8, y - 71, x + 13, y - 77, 3, '#ffcf54');
-    }
-    if (caption) {
-      this.text(x, 268, 'BRAVO !', 18, '#ffcf54');
-      this.rect(x - 92, 394, 184, 37, '#203148');
-      this.text(x, 404, 'SOPHIE JOISSAINS', 14, '#f6f1e8');
-      this.text(x, 422, 'MAIRE D’AIX', 11, '#b9c9d8');
     }
   }
 
