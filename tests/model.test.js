@@ -30,6 +30,15 @@ test('students appear in later waves with their own combat stats', () => {
   assert.equal(createWaveEnemies(2, 0).some(enemy => enemy.type === 'student'), true);
 });
 
+test('drunk enemies join the first and later waves with their own combat stats', () => {
+  assert.ok(enemyTypes.drunk.hp > 0);
+  for (const wave of [0, 2, 4]) {
+    const drunks = createWaveEnemies(wave, 0).filter(enemy => enemy.type === 'drunk');
+    assert.equal(drunks.length, 1);
+    assert.equal(drunks[0].damage, enemyTypes.drunk.damage);
+  }
+});
+
 test('Diablines hit players in their lane unless jumping or invulnerable', () => {
   const player = createPlayer();
   const bus = { x: player.x, y: player.y };

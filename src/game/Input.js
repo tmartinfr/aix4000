@@ -1,8 +1,12 @@
 const keyMap = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  KeyJ: 'attack', Space: 'attack', KeyK: 'jump', Enter: 'start', KeyM: 'music', KeyF: 'fullscreen',
+  Space: 'attack', Enter: 'start',
 };
+
+const letterKeyMap = { j: 'attack', k: 'jump', m: 'music', f: 'fullscreen' };
+export const actionFor = event => letterKeyMap[event.key.toLowerCase()] ?? keyMap[event.code];
+export const characterDirection = event => event.key.toLowerCase() === 'q' ? -1 : event.key.toLowerCase() === 'e' ? 1 : 0;
 
 export class GameInput {
   constructor(scene) {
@@ -19,12 +23,13 @@ export class GameInput {
         scene.selectDifficulty(Number(difficultyKey[1]) - 1);
         return;
       }
-      if (scene.mode !== 'playing' && (event.code === 'KeyQ' || event.code === 'KeyE')) {
+      const direction = characterDirection(event);
+      if (scene.mode !== 'playing' && direction) {
         event.preventDefault();
-        if (!event.repeat) scene.cycleCharacter(event.code === 'KeyQ' ? -1 : 1);
+        if (!event.repeat) scene.cycleCharacter(direction);
         return;
       }
-      const key = keyMap[event.code];
+      const key = actionFor(event);
       if (!key) return;
       event.preventDefault();
       if (!held.has(key)) {
@@ -36,7 +41,7 @@ export class GameInput {
       held.add(key);
     });
     scene.input.keyboard.on('keyup', (event) => {
-      const key = keyMap[event.code];
+      const key = actionFor(event);
       if (key) held.delete(key);
     });
     window.addEventListener('blur', () => held.clear());

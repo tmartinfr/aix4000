@@ -23,15 +23,16 @@ export const BIRD_DROP_DAMAGE = 8;
 export const DIABLINE_DAMAGE = 13;
 
 export const waves = [
-  { x: 530, foes: [['grunt', 376], ['grunt', 422], ['fast', 345]] },
+  { x: 530, foes: [['grunt', 376], ['drunk', 422], ['fast', 345]] },
   { x: 1080, foes: [['grunt', 365], ['fast', 427], ['student', 360], ['lady', 415], ['grunt', 345]] },
-  { x: 1610, foes: [['grunt', 367], ['fast', 425], ['lady', 348], ['boss', 405], ['student', 375]] },
+  { x: 1610, foes: [['drunk', 367], ['fast', 425], ['lady', 348], ['boss', 405], ['student', 375]] },
   { x: 2550, foes: [['fast', 350], ['grunt', 420], ['student', 375], ['tycoon', 405], ['lady', 345]] },
-  { x: 3350, foes: [['tycoon', 390], ['fast', 440], ['boss', 365], ['student', 415], ['lady', 350], ['grunt', 390]] },
+  { x: 3350, foes: [['tycoon', 390], ['fast', 440], ['boss', 365], ['student', 415], ['lady', 350], ['drunk', 390]] },
 ];
 
 export const enemyTypes = {
   grunt: { hp: 5, speed: 1.9, damage: 12, cooldown: 75 },
+  drunk: { hp: 5, speed: 1.65, damage: 10, cooldown: 85 },
   fast: { hp: 4, speed: 2.7, damage: 9, cooldown: 65 },
   lady: { hp: 4, speed: 1.7, damage: 11, cooldown: 85 },
   student: { hp: 4, speed: 2.2, damage: 10, cooldown: 70 },

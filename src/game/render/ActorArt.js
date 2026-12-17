@@ -80,7 +80,7 @@ export class ActorArt extends SceneArt {
     const x = actor.x - this.cameraX, y = actor.y, z = actor.z || 0;
     const heroVariant = hero ? actor.characterId || 'john' : null;
     const dancing = heroVariant === 'cedric';
-    const boss = actor.type === 'boss', tycoon = actor.type === 'tycoon', fast = actor.type === 'fast', lady = actor.type === 'lady', student = actor.type === 'student';
+    const boss = actor.type === 'boss', tycoon = actor.type === 'tycoon', fast = actor.type === 'fast', lady = actor.type === 'lady', student = actor.type === 'student', drunk = actor.type === 'drunk';
     const large = boss || tycoon;
     const enraged = !hero && isEnraged(actor);
     const face = actor.face || 1, step = Math.sin((actor.step || 0) + (dancing ? this.tick * .18 : 0)) * 3;
@@ -129,9 +129,9 @@ export class ActorArt extends SceneArt {
       }
       return;
     }
-    const skin = hero ? '#dfb28d' : boss ? '#b8856b' : tycoon ? '#d7a47d' : fast ? '#d59b83' : student ? '#d1a283' : '#c49880';
-    let coat = heroVariant === 'john' ? '#3d92a8' : heroVariant === 'cedric' ? '#cb715f' : heroVariant === 'thomas' ? '#66746d' : heroVariant === 'jo' ? '#e5e9e4' : heroVariant === 'tom' ? '#4d7563' : boss ? '#a5568b' : tycoon ? '#225950' : fast ? '#eea34d' : student ? '#677da2' : '#bb626e';
-    let dark = heroVariant === 'john' ? '#234e6b' : heroVariant === 'cedric' ? '#803f56' : heroVariant === 'thomas' ? '#3e4b54' : heroVariant === 'jo' ? '#8499a3' : heroVariant === 'tom' ? '#324e48' : boss ? '#663c6b' : tycoon ? '#173a38' : fast ? '#aa6436' : student ? '#384d70' : '#783d51';
+    const skin = hero ? '#dfb28d' : boss ? '#b8856b' : tycoon ? '#d7a47d' : fast ? '#d59b83' : student ? '#d1a283' : drunk ? '#d6a07c' : '#c49880';
+    let coat = heroVariant === 'john' ? '#3d92a8' : heroVariant === 'cedric' ? '#cb715f' : heroVariant === 'thomas' ? '#66746d' : heroVariant === 'jo' ? '#e5e9e4' : heroVariant === 'tom' ? '#4d7563' : boss ? '#a5568b' : tycoon ? '#225950' : fast ? '#eea34d' : student ? '#677da2' : drunk ? '#6d8860' : '#bb626e';
+    let dark = heroVariant === 'john' ? '#234e6b' : heroVariant === 'cedric' ? '#803f56' : heroVariant === 'thomas' ? '#3e4b54' : heroVariant === 'jo' ? '#8499a3' : heroVariant === 'tom' ? '#324e48' : boss ? '#663c6b' : tycoon ? '#173a38' : fast ? '#aa6436' : student ? '#384d70' : drunk ? '#40533e' : '#783d51';
     if (enraged) { coat = '#d55b54'; dark = '#78383d'; }
     if (actor.hit > 0) { coat = '#fff6d8'; dark = '#e1b45e'; }
     if (student) {
@@ -192,7 +192,7 @@ export class ActorArt extends SceneArt {
       }
     }
     if (hero) this.heroHead(part, heroVariant, skin);
-    else { part(-16, -110, 32, 31, skin); part(-18, -112, 36, 10, '#272131'); }
+    else { part(-16, -110, 32, 31, skin); part(-18, -112, 36, 10, drunk ? '#694935' : '#272131'); }
     if (heroVariant === 'john') part(-18, -78, 36, 5, '#a8d1c9');
     if (heroVariant === 'thomas') {
       part(-23, -83, 7, 33, skin);
@@ -229,6 +229,20 @@ export class ActorArt extends SceneArt {
       part(-33, -73 + armSwing, 15, 23, '#6d493e');
       part(-31, -71 + armSwing, 11, 18, '#e8dfc7');
       part(-30, -69 + armSwing, 10, 4, '#a35f59');
+    }
+    if (drunk) {
+      part(-11, -99, 8, 4, '#b96761');
+      part(8, -99, 7, 4, '#b96761');
+      part(13, -91, 8, 7, '#c66a5e');
+      part(-9, -80, 18, 8, '#e8d2a4');
+      part(27, -52, 4, 12, '#ead4af');
+      part(30, -59, 18, 21, '#e8d5ae');
+      part(33, -56, 12, 16, '#bf7830');
+      part(34, -56, 3, 14, '#e7aa55');
+      part(47, -53, 5, 12, '#e8d5ae');
+      part(30, -62, 18, 5, '#fff3d8');
+      part(33, -65, 5, 4, '#fff8e9');
+      part(41, -64, 5, 3, '#fff8e9');
     }
     if (!hero) {
       part(-16, -103, 8, 8, '#302634');
